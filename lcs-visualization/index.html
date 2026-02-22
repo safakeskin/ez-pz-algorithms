@@ -1,0 +1,1069 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LCS Visualizer — #1143 Longest Common Subsequence</title>
+  <style>
+    /* ─── Design Tokens ────────────────────────────────── */
+    :root {
+      --bg:        #0d0f1a;
+      --surface:   #161829;
+      --surface2:  #1e2138;
+      --border:    #2a2f52;
+      --accent:    #6c63ff;
+      --accent2:   #ff6584;
+      --green:     #00d48a;
+      --orange:    #f5a623;
+      --gold:      #ffd166;
+      --text:      #e2e8f0;
+      --muted:     #7a849a;
+      --radius:    10px;
+    }
+
+    /* ─── Reset & Base ─────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    code { font-family: 'Courier New', monospace; }
+
+    /* ─── Header ───────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, var(--surface) 0%, var(--surface2) 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 36px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .badge {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: .5px;
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+    header h1 { font-size: 22px; font-weight: 700; }
+    header p  { font-size: 13px; color: var(--muted); margin-top: 2px; }
+
+    /* ─── Tabs ─────────────────────────────────────────── */
+    .tab-bar {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 36px;
+    }
+    .tab-btn {
+      padding: 13px 22px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: color .15s, border-color .15s;
+      user-select: none;
+    }
+    .tab-btn.active  { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab-btn:hover:not(.active) { color: var(--text); }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* ─── Viz Layout ───────────────────────────────────── */
+    .viz-wrap {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: 28px 36px;
+    }
+
+    /* Card component */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    /* ─── Input Strip ──────────────────────────────────── */
+    .input-strip {
+      display: flex;
+      gap: 14px;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      margin-bottom: 22px;
+    }
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      flex: 1;
+      min-width: 140px;
+    }
+    .input-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .5px;
+    }
+    .input-group input {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      transition: border-color .2s;
+    }
+    .input-group input:focus { outline: none; border-color: var(--accent); }
+
+    .btn {
+      padding: 10px 22px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter .15s, transform .1s;
+      white-space: nowrap;
+      align-self: flex-end;
+    }
+    .btn:active { transform: scale(.97); }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.15); }
+
+    /* ─── Main Grid ────────────────────────────────────── */
+    .main-grid {
+      display: grid;
+      grid-template-columns: 1fr 310px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* ─── DP Table ─────────────────────────────────────── */
+    #table-wrap { overflow: auto; }
+    #dp-table { border-collapse: collapse; }
+
+    #dp-table td {
+      width: 50px;
+      height: 50px;
+      text-align: center;
+      vertical-align: middle;
+      border: 1px solid var(--border);
+      font-family: 'Courier New', monospace;
+      font-size: 17px;
+      font-weight: 700;
+      transition: background .25s, color .2s, box-shadow .25s, transform .2s;
+      position: relative;
+    }
+
+    /* cell classes */
+    .c-header  { background: var(--surface2); color: var(--muted); font-size: 12px; font-weight: 600; }
+    .c-char    { background: var(--surface2); color: var(--accent); font-size: 19px; font-weight: 800; }
+    .c-zero    { background: var(--surface2); color: var(--muted); }
+    .c-empty   { background: var(--bg); color: transparent; }
+    .c-done    { background: var(--surface2); color: var(--text); }
+    .c-active  {
+      background: var(--accent) !important;
+      color: #fff !important;
+      transform: scale(1.12);
+      box-shadow: 0 0 22px rgba(108,99,255,.55);
+      z-index: 2;
+    }
+    .c-match   {
+      background: var(--green) !important;
+      color: #000 !important;
+      transform: scale(1.12);
+      box-shadow: 0 0 22px rgba(0,212,138,.5);
+      z-index: 2;
+    }
+    .c-ref-diag {
+      background: var(--accent2) !important;
+      color: #fff !important;
+    }
+    .c-ref-up-left {
+      background: var(--orange) !important;
+      color: #000 !important;
+    }
+    .c-trace-path  {
+      background: var(--gold) !important;
+      color: #000 !important;
+      box-shadow: 0 0 14px rgba(255,209,102,.35);
+    }
+    .c-trace-match {
+      background: var(--green) !important;
+      color: #000 !important;
+      transform: scale(1.15);
+      box-shadow: 0 0 22px rgba(0,212,138,.6);
+      z-index: 3;
+    }
+
+    /* pop-in animation */
+    @keyframes pop {
+      0%   { transform: scale(.4); opacity: 0; }
+      65%  { transform: scale(1.18); }
+      100% { transform: scale(1.0); opacity: 1; }
+    }
+    .pop { animation: pop .28s ease-out; }
+
+    /* ─── Progress Bar ─────────────────────────────────── */
+    .progress-rail {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 14px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--green));
+      border-radius: 2px;
+      transition: width .3s;
+      width: 0%;
+    }
+
+    /* ─── Phase Badge ──────────────────────────────────── */
+    .phase-badge {
+      font-size: 12px;
+      padding: 3px 12px;
+      border-radius: 20px;
+      font-weight: 600;
+      background: rgba(108,99,255,.18);
+      color: var(--accent);
+      transition: background .3s, color .3s;
+    }
+
+    /* ─── Controls Sidebar ─────────────────────────────── */
+    .sidebar { display: flex; flex-direction: column; gap: 16px; }
+
+    /* Playback */
+    .playback {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .ctrl-btn {
+      border: none;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      transition: filter .15s, transform .1s;
+    }
+    .ctrl-btn:active { transform: scale(.92); }
+
+    .btn-sm { width: 38px; height: 38px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm:hover { filter: brightness(1.25); }
+    .btn-play { width: 52px; height: 52px; background: var(--accent); color: #fff; font-size: 20px; }
+    .btn-play:hover { filter: brightness(1.2); }
+    .btn-reset { background: rgba(255,101,132,.18); color: var(--accent2); border: 1px solid rgba(255,101,132,.3); }
+    .btn-reset:hover { filter: brightness(1.2); }
+
+    .step-counter { text-align: center; font-size: 13px; color: var(--muted); }
+
+    .speed-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .speed-row input[type=range] { flex: 1; accent-color: var(--accent); }
+    #speed-label { text-align: center; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    /* Status Box */
+    #status-box {
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text);
+      min-height: 90px;
+    }
+    .hl-g { color: var(--green);   font-weight: 700; }
+    .hl-o { color: var(--orange);  font-weight: 700; }
+    .hl-a { color: var(--accent);  font-weight: 700; }
+    .hl-r { color: var(--accent2); font-weight: 700; }
+    .hl-gold { color: var(--gold); font-weight: 700; }
+
+    /* Legend */
+    .legend-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .legend-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+    .leg-box { width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0; }
+
+    /* Result Card */
+    .result-card {
+      background: linear-gradient(135deg, rgba(108,99,255,.18), rgba(0,212,138,.12));
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: center;
+      display: none;
+    }
+    .result-card .card-title { margin-bottom: 8px; }
+    .lcs-text {
+      font-family: 'Courier New', monospace;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--gold);
+      letter-spacing: 6px;
+      word-break: break-all;
+    }
+    .lcs-len { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* ─── Explanation Tab ──────────────────────────────── */
+    .exp-wrap {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 42px 36px;
+    }
+    .exp-wrap h2 { font-size: 30px; font-weight: 800; margin-bottom: 6px; }
+    .exp-wrap .subtitle { color: var(--muted); margin-bottom: 44px; font-size: 14px; }
+
+    .exp-section { margin-bottom: 44px; }
+    .exp-section h3 {
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    .exp-section p { color: #bfc9d9; line-height: 1.75; margin-bottom: 12px; }
+
+    .formula-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 18px 22px;
+      font-family: 'Courier New', monospace;
+      font-size: 14px;
+      line-height: 1.9;
+      margin: 14px 0;
+      overflow-x: auto;
+    }
+    .fc { color: var(--muted); font-size: 12px; }
+
+    .code-block {
+      background: #080a12;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 22px;
+      font-family: 'Courier New', monospace;
+      font-size: 13.5px;
+      line-height: 1.8;
+      overflow-x: auto;
+      white-space: pre;
+      tab-size: 4;
+    }
+    .kw { color: #c792ea; }
+    .fn { color: #82aaff; }
+    .st { color: #c3e88d; }
+    .cm { color: #4a5568; font-style: italic; }
+    .nm { color: #f78c6c; }
+    .cl { color: #ffcb6b; }
+
+    .tip {
+      background: rgba(108,99,255,.1);
+      border: 1px solid rgba(108,99,255,.28);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 14px 0;
+      font-size: 14px;
+    }
+    .tip strong { color: var(--accent); }
+
+    .cplx-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-top: 4px;
+    }
+    .cplx-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 20px;
+      text-align: center;
+    }
+    .cplx-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 6px; }
+    .cplx-val { font-family: 'Courier New', monospace; font-size: 24px; font-weight: 800; color: var(--accent); }
+    .cplx-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    ul.slist { list-style: none; padding: 0; }
+    ul.slist li {
+      padding: 7px 0 7px 22px;
+      position: relative;
+      color: #bfc9d9;
+      line-height: 1.65;
+    }
+    ul.slist li::before { content: '→'; position: absolute; left: 0; color: var(--accent); }
+
+    /* ─── Responsive ───────────────────────────────────── */
+    @media (max-width: 880px) {
+      .main-grid { grid-template-columns: 1fr; }
+      .viz-wrap, .exp-wrap { padding: 18px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ═══ Header ══════════════════════════════════════════ -->
+<header>
+  <div>
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:3px">
+      <span class="badge">#1143</span>
+      <h1>Longest Common Subsequence</h1>
+    </div>
+    <p>Dynamic Programming · Medium · O(m × n) time &amp; space</p>
+  </div>
+</header>
+
+<!-- ═══ Tabs ═════════════════════════════════════════════ -->
+<div class="tab-bar">
+  <div class="tab-btn active" data-tab="viz">Interactive Visualization</div>
+  <div class="tab-btn"        data-tab="exp">Written Explanation</div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB 1 — VISUALIZATION
+     ═══════════════════════════════════════════════════ -->
+<div id="tab-viz" class="tab-panel active">
+  <div class="viz-wrap">
+
+    <!-- Input strip -->
+    <div class="card" style="margin-bottom:20px">
+      <div class="card-title">Input Strings</div>
+      <div class="input-strip">
+        <div class="input-group">
+          <label>Text 1</label>
+          <input id="t1" type="text" value="ABCDE" maxlength="12">
+        </div>
+        <div class="input-group">
+          <label>Text 2</label>
+          <input id="t2" type="text" value="ACE" maxlength="12">
+        </div>
+        <button class="btn btn-primary" onclick="init()">Visualize</button>
+      </div>
+    </div>
+
+    <!-- Main Grid -->
+    <div class="main-grid">
+
+      <!-- DP Table card -->
+      <div class="card">
+        <div class="card-title" style="display:flex;justify-content:space-between;align-items:center">
+          <span>DP Table</span>
+          <span class="phase-badge" id="phase-badge">Filling Phase</span>
+        </div>
+        <div id="table-wrap">
+          <table id="dp-table"></table>
+        </div>
+        <div class="progress-rail"><div class="progress-fill" id="prog"></div></div>
+      </div>
+
+      <!-- Sidebar -->
+      <div class="sidebar">
+
+        <!-- Controls -->
+        <div class="card">
+          <div class="card-title">Controls</div>
+          <div class="playback">
+            <button class="ctrl-btn btn-sm btn-reset" title="Reset"          onclick="reset()">↺</button>
+            <button class="ctrl-btn btn-sm"            title="Step back"      onclick="stepBack()">◀</button>
+            <button class="ctrl-btn btn-play"          id="play-btn"          onclick="togglePlay()">▶</button>
+            <button class="ctrl-btn btn-sm"            title="Step forward"   onclick="stepFwd()">▶</button>
+            <button class="ctrl-btn btn-sm"            title="Jump to end"    onclick="jumpEnd()">⏭</button>
+          </div>
+          <div class="step-counter">
+            Step <span id="s-cur">0</span> / <span id="s-tot">0</span>
+          </div>
+          <div class="speed-row">
+            <span>🐢</span>
+            <input type="range" id="speed" min="1" max="10" value="5" oninput="setSpeed()">
+            <span>🐇</span>
+          </div>
+          <div id="speed-label">Speed: Medium</div>
+        </div>
+
+        <!-- Current Step Explainer -->
+        <div class="card">
+          <div class="card-title">Current Step</div>
+          <div id="status-box">
+            Enter strings above, then press <strong>Visualize</strong> — then hit <strong>▶ Play</strong> or step through manually.
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="card">
+          <div class="card-title">Legend</div>
+          <div class="legend-grid">
+            <div class="legend-item"><div class="leg-box" style="background:var(--accent)"></div>Current cell</div>
+            <div class="legend-item"><div class="leg-box" style="background:var(--green)"></div>Match / LCS char</div>
+            <div class="legend-item"><div class="leg-box" style="background:var(--orange)"></div>Up / Left ref</div>
+            <div class="legend-item"><div class="leg-box" style="background:var(--accent2)"></div>Diagonal ref</div>
+            <div class="legend-item"><div class="leg-box" style="background:var(--gold)"></div>Traceback path</div>
+            <div class="legend-item"><div class="leg-box" style="background:var(--surface2);border:1px solid var(--border)"></div>Computed</div>
+          </div>
+        </div>
+
+        <!-- Result card -->
+        <div class="result-card" id="result-card">
+          <div class="card-title">Longest Common Subsequence</div>
+          <div class="lcs-text" id="lcs-text">—</div>
+          <div class="lcs-len"  id="lcs-len">Length: 0</div>
+        </div>
+
+      </div><!-- /sidebar -->
+    </div><!-- /main-grid -->
+  </div>
+</div><!-- /tab-viz -->
+
+
+<!-- ═══════════════════════════════════════════════════════
+     TAB 2 — EXPLANATION
+     ═══════════════════════════════════════════════════ -->
+<div id="tab-exp" class="tab-panel">
+  <div class="exp-wrap">
+    <h2>Longest Common Subsequence</h2>
+    <p class="subtitle">LeetCode #1143 · Dynamic Programming · Medium</p>
+
+    <!-- Problem -->
+    <div class="exp-section">
+      <h3>Problem Statement</h3>
+      <p>
+        Given two strings <code>text1</code> and <code>text2</code>, return the length of their
+        <strong>longest common subsequence</strong>. Return <code>0</code> if there is none.
+      </p>
+      <p>
+        A <strong>subsequence</strong> is formed by deleting some (or no) characters from a string
+        <em>without changing the relative order</em> of the remaining characters.
+        Unlike a substring, the characters do not need to be contiguous.
+      </p>
+      <div class="tip">
+        <strong>Example:</strong> <code>"ABCDE"</code> and <code>"ACE"</code> → LCS is
+        <code>"ACE"</code> (length 3). The letters A, C, E appear in <code>"ABCDE"</code> at
+        positions 0, 2, 4 — with B and D skipped.
+      </div>
+    </div>
+
+    <!-- Why DP -->
+    <div class="exp-section">
+      <h3>Why Dynamic Programming?</h3>
+      <p>
+        A brute-force approach enumerates all 2<sup>m</sup> subsequences of <code>text1</code> and
+        checks each against <code>text2</code> — exponential in the worst case.
+      </p>
+      <p>
+        LCS has two critical properties that make DP ideal:
+      </p>
+      <ul class="slist">
+        <li><strong>Optimal substructure:</strong> the LCS of two strings is built from the LCS of their prefixes.</li>
+        <li><strong>Overlapping subproblems:</strong> the same prefix pairs are solved repeatedly — memoising (or tabulating) them eliminates redundant work.</li>
+      </ul>
+    </div>
+
+    <!-- Recurrence -->
+    <div class="exp-section">
+      <h3>Recurrence Relation</h3>
+      <p>
+        Let <code>dp[i][j]</code> = length of the LCS of <code>text1[0..i−1]</code> and
+        <code>text2[0..j−1]</code>.
+      </p>
+      <div class="formula-box">
+Base cases:
+  dp[0][j] = 0  for all j     <span class="fc">// text1 is empty</span>
+  dp[i][0] = 0  for all i     <span class="fc">// text2 is empty</span>
+
+Recurrence:
+  if text1[i−1] == text2[j−1]:
+      dp[i][j] = dp[i−1][j−1] + 1     <span class="fc">// match → extend by 1</span>
+  else:
+      dp[i][j] = max( dp[i−1][j],      <span class="fc">// skip text1[i−1]</span>
+                      dp[i][j−1] )     <span class="fc">// skip text2[j−1]</span>
+
+Answer: dp[m][n]
+      </div>
+    </div>
+
+    <!-- Walkthrough -->
+    <div class="exp-section">
+      <h3>Step-by-Step Walkthrough</h3>
+      <p>For <code>text1 = "ABCDE"</code>, <code>text2 = "ACE"</code>:</p>
+      <ul class="slist">
+        <li><strong>Initialise:</strong> Create a (m+1)×(n+1) table of zeros. Row 0 and column 0 are base cases representing an empty prefix.</li>
+        <li><strong>i=1 (A):</strong> 'A'=='A' at j=1 → dp[1][1] = dp[0][0]+1 = 1. Columns 2–3 get max(left, above) = 1.</li>
+        <li><strong>i=2 (B):</strong> 'B' matches nothing in "ACE". All cells equal max of their left/up neighbours.</li>
+        <li><strong>i=3 (C):</strong> 'C'=='C' at j=2 → dp[3][2] = dp[2][1]+1 = 2. This captures the subsequence "AC".</li>
+        <li><strong>i=4 (D):</strong> 'D' matches nothing. Propagates the existing max values.</li>
+        <li><strong>i=5 (E):</strong> 'E'=='E' at j=3 → dp[5][3] = dp[4][2]+1 = 3. Final answer = 3, capturing "ACE".</li>
+      </ul>
+    </div>
+
+    <!-- Traceback -->
+    <div class="exp-section">
+      <h3>Traceback: Reconstructing the Actual LCS</h3>
+      <p>
+        The DP table stores the <em>length</em>. To reconstruct the string, start at
+        <code>dp[m][n]</code> and trace backwards:
+      </p>
+      <ul class="slist">
+        <li>If <code>text1[i−1] == text2[j−1]</code>: prepend this character to the LCS, move diagonally to <code>dp[i−1][j−1]</code>.</li>
+        <li>Else if <code>dp[i−1][j] ≥ dp[i][j−1]</code>: move up to <code>dp[i−1][j]</code>.</li>
+        <li>Else: move left to <code>dp[i][j−1]</code>.</li>
+        <li>Stop when <code>i = 0</code> or <code>j = 0</code>.</li>
+      </ul>
+    </div>
+
+    <!-- Code -->
+    <div class="exp-section">
+      <h3>Implementation (Python)</h3>
+      <div class="code-block"><span class="kw">class</span> <span class="cl">Solution</span>:
+    <span class="kw">def</span> <span class="fn">longestCommonSubsequence</span>(<span class="kw">self</span>, text1: <span class="cl">str</span>, text2: <span class="cl">str</span>) -> <span class="cl">int</span>:
+        m, n = len(text1), len(text2)
+
+        <span class="cm"># (m+1) x (n+1) table — row 0 and col 0 are base cases (= 0)</span>
+        dp = [[<span class="nm">0</span>] * (n + <span class="nm">1</span>) <span class="kw">for</span> _ <span class="kw">in</span> range(m + <span class="nm">1</span>)]
+
+        <span class="kw">for</span> i <span class="kw">in</span> range(<span class="nm">1</span>, m + <span class="nm">1</span>):
+            <span class="kw">for</span> j <span class="kw">in</span> range(<span class="nm">1</span>, n + <span class="nm">1</span>):
+                <span class="kw">if</span> text1[i - <span class="nm">1</span>] == text2[j - <span class="nm">1</span>]:
+                    dp[i][j] = dp[i - <span class="nm">1</span>][j - <span class="nm">1</span>] + <span class="nm">1</span>   <span class="cm"># characters match</span>
+                <span class="kw">else</span>:
+                    dp[i][j] = max(dp[i - <span class="nm">1</span>][j], dp[i][j - <span class="nm">1</span>])  <span class="cm"># take the best</span>
+
+        <span class="kw">return</span> dp[m][n]
+
+    <span class="kw">def</span> <span class="fn">getLCS</span>(<span class="kw">self</span>, text1: <span class="cl">str</span>, text2: <span class="cl">str</span>, dp: list) -> <span class="cl">str</span>:
+        <span class="cm"># Reconstruct the actual subsequence via traceback</span>
+        i, j = len(text1), len(text2)
+        result = []
+
+        <span class="kw">while</span> i > <span class="nm">0</span> <span class="kw">and</span> j > <span class="nm">0</span>:
+            <span class="kw">if</span> text1[i - <span class="nm">1</span>] == text2[j - <span class="nm">1</span>]:
+                result.append(text1[i - <span class="nm">1</span>])  <span class="cm"># this char is in the LCS</span>
+                i -= <span class="nm">1</span>; j -= <span class="nm">1</span>
+            <span class="kw">elif</span> dp[i - <span class="nm">1</span>][j] >= dp[i][j - <span class="nm">1</span>]:
+                i -= <span class="nm">1</span>                         <span class="cm"># move up</span>
+            <span class="kw">else</span>:
+                j -= <span class="nm">1</span>                         <span class="cm"># move left</span>
+
+        <span class="kw">return</span> <span class="st">''</span>.join(reversed(result))</div>
+    </div>
+
+    <!-- Complexity -->
+    <div class="exp-section">
+      <h3>Complexity Analysis</h3>
+      <div class="cplx-grid">
+        <div class="cplx-card">
+          <div class="cplx-label">Time Complexity</div>
+          <div class="cplx-val">O(m × n)</div>
+          <div class="cplx-desc">Every cell computed exactly once</div>
+        </div>
+        <div class="cplx-card">
+          <div class="cplx-label">Space Complexity</div>
+          <div class="cplx-val">O(m × n)</div>
+          <div class="cplx-desc">Full table stored (reducible to O(n))</div>
+        </div>
+      </div>
+      <div class="tip" style="margin-top:16px">
+        <strong>Space optimisation:</strong> Since <code>dp[i][j]</code> only depends on the
+        current and previous rows, we can keep just two rows and reduce space to
+        <strong>O(n)</strong> — but this makes traceback impossible without storing extra info.
+      </div>
+    </div>
+
+    <!-- Why Optimal -->
+    <div class="exp-section">
+      <h3>Why This Is Optimal</h3>
+      <ul class="slist">
+        <li>Every character pair (i, j) must be examined to know if text1[i] and text2[j] align in the LCS — giving a lower bound of Ω(m·n).</li>
+        <li>Our bottom-up DP meets this bound exactly with a single O(m·n) pass.</li>
+        <li>By filling the table iteratively, we avoid the overhead of recursion and cache misses that plague top-down approaches.</li>
+        <li>The row-major traversal is cache-friendly, making the constant factor small in practice.</li>
+      </ul>
+    </div>
+
+  </div>
+</div><!-- /tab-exp -->
+
+
+<!-- ═══ JS ════════════════════════════════════════════════ -->
+<script>
+/* ── Tab switching ───────────────────────────────── */
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+  });
+});
+
+/* ── State ───────────────────────────────────────── */
+let t1 = '', t2 = '', dp = [], steps = [];
+let cursor = -1, playing = false, timer = null, delay = 400;
+
+const SPEEDS = [1200,900,700,550,400,280,180,100,50,20];
+const SPEED_LABELS = ['Very Slow','Slow','Slow','Medium-Slow','Medium','Medium-Fast','Fast','Fast','Very Fast','Blazing'];
+
+function setSpeed() {
+  const v = +document.getElementById('speed').value - 1;
+  delay = SPEEDS[v];
+  document.getElementById('speed-label').textContent = 'Speed: ' + SPEED_LABELS[v];
+  if (playing) { stopPlay(); startPlay(); }   // restart with new delay
+}
+
+/* ── Init ────────────────────────────────────────── */
+function init() {
+  t1 = document.getElementById('t1').value.toUpperCase().replace(/[^A-Z]/g,'');
+  t2 = document.getElementById('t2').value.toUpperCase().replace(/[^A-Z]/g,'');
+  document.getElementById('t1').value = t1;
+  document.getElementById('t2').value = t2;
+
+  if (!t1 || !t2) { status('Enter both strings first.'); return; }
+
+  stopPlay();
+  buildDP();
+  buildSteps();
+  cursor = -1;
+  document.getElementById('s-tot').textContent = steps.length;
+  document.getElementById('s-cur').textContent = 0;
+  document.getElementById('prog').style.width = '0%';
+  document.getElementById('result-card').style.display = 'none';
+  setPhaseBadge('fill');
+  renderTable(null);
+  status('Ready! Press <strong>▶ Play</strong> to animate, or use step buttons.');
+}
+
+/* ── DP computation ──────────────────────────────── */
+function buildDP() {
+  const m = t1.length, n = t2.length;
+  dp = Array.from({length: m+1}, () => Array(n+1).fill(0));
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++)
+      dp[i][j] = t1[i-1] === t2[j-1] ? dp[i-1][j-1]+1 : Math.max(dp[i-1][j], dp[i][j-1]);
+}
+
+/* ── Build step list ─────────────────────────────── */
+function buildSteps() {
+  const m = t1.length, n = t2.length;
+  steps = [];
+
+  // Phase 1 – fill
+  for (let i = 1; i <= m; i++)
+    for (let j = 1; j <= n; j++) {
+      const match = t1[i-1] === t2[j-1];
+      steps.push({
+        phase: 'fill', i, j, match,
+        val: dp[i][j], diag: dp[i-1][j-1], up: dp[i-1][j], left: dp[i][j-1],
+        snap: snapDP()
+      });
+    }
+
+  // Phase 2 – traceback
+  let { lcsStr, traceList } = traceback();
+  let accPath = new Set(), accMatch = new Set();
+  for (const tr of traceList) {
+    accPath.add(key(tr.i, tr.j));
+    if (tr.action === 'match') accMatch.add(key(tr.i, tr.j));
+    steps.push({
+      phase: 'trace', ...tr,
+      path: new Set(accPath), matches: new Set(accMatch),
+      lcsStr, snap: snapDP()
+    });
+  }
+
+  // Final step
+  const { pathSet, matchSet } = fullPath();
+  steps.push({ phase: 'done', lcsStr, pathSet, matchSet, snap: snapDP() });
+}
+
+function snapDP() { return dp.map(r => [...r]); }
+function key(i, j) { return i + ',' + j; }
+
+function traceback() {
+  const m = t1.length, n = t2.length;
+  let i = m, j = n, chars = [], list = [];
+  while (i > 0 && j > 0) {
+    if (t1[i-1] === t2[j-1]) {
+      list.push({i, j, action:'match', char: t1[i-1]});
+      chars.unshift(t1[i-1]);
+      i--; j--;
+    } else if (dp[i-1][j] >= dp[i][j-1]) {
+      list.push({i, j, action:'up'});
+      i--;
+    } else {
+      list.push({i, j, action:'left'});
+      j--;
+    }
+  }
+  return { lcsStr: chars.join(''), traceList: list };
+}
+
+function fullPath() {
+  const m = t1.length, n = t2.length;
+  let i = m, j = n, pathSet = new Set(), matchSet = new Set();
+  while (i > 0 && j > 0) {
+    pathSet.add(key(i,j));
+    if (t1[i-1] === t2[j-1]) { matchSet.add(key(i,j)); i--; j--; }
+    else if (dp[i-1][j] >= dp[i][j-1]) i--;
+    else j--;
+  }
+  return { pathSet, matchSet };
+}
+
+/* ── Render table ────────────────────────────────── */
+function renderTable(step) {
+  const m = t1.length, n = t2.length;
+  const table = document.getElementById('dp-table');
+  const snap = step ? step.snap : null;
+
+  // Build header rows on first render
+  if (!table.dataset.built || table.dataset.built !== t1+t2) {
+    table.dataset.built = t1 + t2;
+    let html = '';
+
+    // Row 0: char headers for t2
+    html += '<tr><td class="c-header"></td><td class="c-header" style="font-size:11px">j=0</td>';
+    for (let j = 0; j < n; j++)
+      html += `<td class="c-header" style="font-size:11px">j=${j+1}</td>`;
+    html += '</tr>';
+
+    // Row 1: char row for t2
+    html += '<tr><td class="c-header"></td><td class="c-header"></td>';
+    for (let j = 0; j < n; j++)
+      html += `<td class="c-char">${t2[j]}</td>`;
+    html += '</tr>';
+
+    // Data rows
+    for (let i = 0; i <= m; i++) {
+      html += '<tr>';
+      html += i === 0
+        ? `<td class="c-header"></td>`
+        : `<td class="c-char">${t1[i-1]}</td>`;
+      html += `<td class="c-header" style="font-size:11px">i=${i}</td>`;
+      for (let j = 0; j <= n; j++)
+        html += `<td id="cell-${i}-${j}"></td>`;
+      html += '</tr>';
+    }
+    table.innerHTML = html;
+  }
+
+  // Apply cell classes
+  if (!step) {
+    // Initial blank state
+    for (let i = 0; i <= m; i++)
+      for (let j = 0; j <= n; j++) {
+        const el = document.getElementById(`cell-${i}-${j}`);
+        if (!el) continue;
+        if (i === 0 || j === 0) { el.className = 'c-zero'; el.textContent = '0'; }
+        else { el.className = 'c-empty'; el.textContent = ''; }
+      }
+    return;
+  }
+
+  const sn = step.snap;
+  const fillTotal = t1.length * t2.length;
+  const curLinear = step.phase === 'fill' ? (step.i-1)*n + (step.j-1) : fillTotal;
+
+  for (let i = 0; i <= m; i++)
+    for (let j = 0; j <= n; j++) {
+      const el = document.getElementById(`cell-${i}-${j}`);
+      if (!el) continue;
+
+      if (i === 0 || j === 0) { el.className = 'c-zero'; el.textContent = '0'; continue; }
+
+      const lin = (i-1)*n + (j-1);
+      const val = sn[i][j];
+
+      if (step.phase === 'fill') {
+        if (lin < curLinear) { el.className = 'c-done'; el.textContent = val; }
+        else if (lin === curLinear) { /* handled below */ }
+        else { el.className = 'c-empty'; el.textContent = ''; }
+      } else {
+        // traceback or done — show all filled cells
+        el.className = 'c-done'; el.textContent = val;
+      }
+    }
+
+  // Phase-specific highlights
+  if (step.phase === 'fill') {
+    const { i, j, match } = step;
+    const cur = document.getElementById(`cell-${i}-${j}`);
+    if (cur) {
+      cur.className = (match ? 'c-match' : 'c-active') + ' pop';
+      cur.textContent = step.val;
+    }
+    if (match) {
+      const d = document.getElementById(`cell-${i-1}-${j-1}`);
+      if (d) d.className = 'c-ref-diag';
+    } else {
+      const u = document.getElementById(`cell-${i-1}-${j}`);
+      const l = document.getElementById(`cell-${i}-${j-1}`);
+      if (u) u.className = 'c-ref-up-left';
+      if (l) l.className = 'c-ref-up-left';
+    }
+  } else if (step.phase === 'trace' || step.phase === 'done') {
+    const pSet = step.phase === 'trace' ? step.path   : step.pathSet;
+    const mSet = step.phase === 'trace' ? step.matches : step.matchSet;
+    pSet.forEach(k => {
+      const [pi, pj] = k.split(',').map(Number);
+      const el = document.getElementById(`cell-${pi}-${pj}`);
+      if (el) el.className = mSet.has(k) ? 'c-trace-match' : 'c-trace-path';
+    });
+  }
+}
+
+/* ── Status message ──────────────────────────────── */
+function status(html) { document.getElementById('status-box').innerHTML = html; }
+
+function describeStep(s) {
+  if (s.phase === 'fill') {
+    const row = `<strong>Row ${s.i} (${t1[s.i-1]}), Col ${s.j} (${t2[s.j-1]})</strong><br>`;
+    if (s.match) return row +
+      `<span class="hl-g">✓ Match!</span> '${t1[s.i-1]}' == '${t2[s.j-1]}'<br>` +
+      `dp[${s.i}][${s.j}] = dp[${s.i-1}][${s.j-1}] + 1 = ${s.diag} + 1 = <span class="hl-g">${s.val}</span>`;
+    return row +
+      `<span class="hl-r">✗ No match.</span> '${t1[s.i-1]}' ≠ '${t2[s.j-1]}'<br>` +
+      `dp[${s.i}][${s.j}] = max(↑ ${s.up}, ← ${s.left}) = <span class="hl-a">${s.val}</span><br>` +
+      `<span style="color:var(--muted);font-size:12px">Best from: ${s.up >= s.left ? '↑ above' : '← left'}</span>`;
+  }
+  if (s.phase === 'trace') {
+    const head = `<strong>Traceback @ dp[${s.i}][${s.j}]</strong><br>`;
+    const lcsNow = s.lcsStr.slice(0, s.matches.size);
+    if (s.action === 'match') return head +
+      `<span class="hl-g">✓ Match!</span> '${t1[s.i-1]}' == '${t2[s.j-1]}'<br>` +
+      `'<span class="hl-gold">${s.char}</span>' added to LCS. Move diagonally ↖<br>` +
+      `LCS so far: <span class="hl-a">"${lcsNow}"</span>`;
+    if (s.action === 'up') return head +
+      `'${t1[s.i-1]}' ≠ '${t2[s.j-1]}' — skipping, move <strong>↑ up</strong><br>` +
+      `dp[${s.i-1}][${s.j}] ≥ dp[${s.i}][${s.j-1}]`;
+    return head +
+      `'${t1[s.i-1]}' ≠ '${t2[s.j-1]}' — skipping, move <strong>← left</strong><br>` +
+      `dp[${s.i}][${s.j-1}] > dp[${s.i-1}][${s.j}]`;
+  }
+  if (s.phase === 'done') return (
+    `<span class="hl-g">✓ Done!</span><br>` +
+    `LCS = <span class="hl-gold">"${s.lcsStr || '(empty)'}"</span><br>` +
+    `Length = <span class="hl-a">${s.lcsStr.length}</span><br>` +
+    `<span style="color:var(--muted);font-size:12px">Gold = traceback path · Green = LCS characters</span>`
+  );
+  return '';
+}
+
+/* ── Progress ────────────────────────────────────── */
+function updateProgress(idx) {
+  const pct = steps.length ? (idx + 1) / steps.length * 100 : 0;
+  document.getElementById('prog').style.width = pct + '%';
+}
+
+/* ── Phase badge ─────────────────────────────────── */
+function setPhaseBadge(phase) {
+  const el = document.getElementById('phase-badge');
+  const map = {
+    fill:  ['Filling Phase',    'rgba(108,99,255,.18)', 'var(--accent)'],
+    trace: ['Traceback Phase',  'rgba(255,209,102,.18)', 'var(--gold)'],
+    done:  ['Complete ✓',       'rgba(0,212,138,.18)',  'var(--green)'],
+  };
+  const [txt, bg, col] = map[phase] || map.fill;
+  el.textContent = txt;
+  el.style.background = bg;
+  el.style.color = col;
+}
+
+/* ── Apply step ──────────────────────────────────── */
+function applyStep(idx) {
+  if (idx < 0 || idx >= steps.length) return;
+  const s = steps[idx];
+  renderTable(s);
+  status(describeStep(s));
+  updateProgress(idx);
+  setPhaseBadge(s.phase);
+  document.getElementById('s-cur').textContent = idx + 1;
+
+  if (s.phase === 'done') {
+    const rc = document.getElementById('result-card');
+    rc.style.display = 'block';
+    document.getElementById('lcs-text').textContent = s.lcsStr || '(empty)';
+    document.getElementById('lcs-len').textContent = `Length: ${s.lcsStr.length}`;
+    stopPlay();
+  }
+}
+
+/* ── Playback ────────────────────────────────────── */
+function stepFwd() {
+  if (cursor < steps.length - 1) { cursor++; applyStep(cursor); }
+}
+function stepBack() {
+  if (cursor > 0) { cursor--; applyStep(cursor); }
+  else if (cursor === 0) {
+    cursor = -1;
+    renderTable(null);
+    status('Press <strong>▶ Play</strong> to animate.');
+    document.getElementById('s-cur').textContent = 0;
+    document.getElementById('prog').style.width = '0%';
+    document.getElementById('result-card').style.display = 'none';
+    setPhaseBadge('fill');
+  }
+}
+function jumpEnd() {
+  stopPlay();
+  cursor = steps.length - 1;
+  applyStep(cursor);
+}
+function reset() {
+  stopPlay();
+  cursor = -1;
+  renderTable(null);
+  status('Press <strong>▶ Play</strong> to animate, or use step buttons.');
+  document.getElementById('s-cur').textContent = 0;
+  document.getElementById('prog').style.width = '0%';
+  document.getElementById('result-card').style.display = 'none';
+  setPhaseBadge('fill');
+}
+function togglePlay() { playing ? stopPlay() : startPlay(); }
+function startPlay() {
+  if (cursor >= steps.length - 1) { reset(); setTimeout(startPlay, 80); return; }
+  playing = true;
+  document.getElementById('play-btn').textContent = '⏸';
+  timer = setInterval(() => {
+    if (cursor < steps.length - 1) { cursor++; applyStep(cursor); }
+    else stopPlay();
+  }, delay);
+}
+function stopPlay() {
+  playing = false;
+  document.getElementById('play-btn').textContent = '▶';
+  clearInterval(timer); timer = null;
+}
+
+/* ── Boot ────────────────────────────────────────── */
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
