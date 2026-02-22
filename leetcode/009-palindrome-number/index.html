@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>009 - Palindrome Number</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+    header { background: #1a1d2e; padding: 16px 24px; border-bottom: 2px solid #8b5cf6; }
+    header h1 { font-size: 1.3rem; color: #8b5cf6; }
+    header span { font-size: 0.85rem; color: #888; margin-left: 12px; }
+    .tabs { display: flex; background: #1a1d2e; border-bottom: 1px solid #2a2d3e; }
+    .tab { padding: 12px 28px; cursor: pointer; font-size: 0.95rem; color: #888; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .tab.active { color: #8b5cf6; border-bottom-color: #8b5cf6; background: #0f1117; }
+    .tab:hover:not(.active) { color: #ccc; background: #22253a; }
+    .panel { display: none; padding: 32px; }
+    .panel.active { display: block; }
+
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+    button { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s; }
+    button:hover { opacity: 0.85; }
+    #btnPlay  { background: #8b5cf6; color: #fff; }
+    #btnStep  { background: #28a745; color: #fff; }
+    #btnReset { background: #555; color: #fff; }
+    input[type=range] { accent-color: #8b5cf6; }
+    .speed-label { color: #888; font-size: 0.85rem; }
+    #statusMsg { font-size: 0.95rem; color: #ffd700; min-height: 1.6em; margin-bottom: 24px; }
+
+    /* Number display */
+    .num-section { margin-bottom: 28px; }
+    .num-row { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+    .num-label { width: 90px; font-size: 0.82rem; color: #888; }
+    .ndigit {
+      width: 54px; height: 58px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; border-radius: 8px; border: 2px solid #2a2d3e;
+      background: #1e2133; font-size: 1.3rem; font-weight: 700; transition: all 0.3s;
+    }
+    .ndigit .nidx { font-size: 0.6rem; color: #555; margin-top: 2px; }
+    .ndigit.left-ptr  { border-color: #4f8ef7; background: #0a1a3a; box-shadow: 0 0 12px #4f8ef750; }
+    .ndigit.right-ptr { border-color: #f7a94f; background: #2a1a00; box-shadow: 0 0 12px #f7a94f50; }
+    .ndigit.match     { border-color: #28a745; background: #0d2818; }
+    .ndigit.mismatch  { border-color: #f44; background: #2a0000; }
+
+    .half-compare { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 24px; }
+    .half-box { background: #1e2133; border: 2px solid #2a2d3e; border-radius: 8px; padding: 12px 20px; min-width: 160px; transition: all 0.3s; }
+    .half-box .hlabel { font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .half-box .hval   { font-size: 1.5rem; font-weight: 700; font-family: monospace; color: #8b5cf6; }
+    .half-box.match-box   { border-color: #28a745; }
+    .half-box.nomatch-box { border-color: #f44; }
+
+    .verdict { display: none; margin-top: 16px; background: #1e2133; border-radius: 10px; padding: 16px 24px; border: 2px solid #2a2d3e; font-size: 1.1rem; font-weight: 700; }
+    .verdict.show  { display: block; }
+    .verdict.true  { border-color: #28a745; color: #28a745; background: #0d2818; }
+    .verdict.false { border-color: #f44;    color: #f44;    background: #2a0000; }
+
+    /* Explanation */
+    .explain { max-width: 800px; line-height: 1.75; }
+    .explain h2 { color: #8b5cf6; font-size: 1.15rem; margin: 24px 0 10px; border-left: 3px solid #8b5cf6; padding-left: 12px; }
+    .explain h2:first-child { margin-top: 0; }
+    .explain p  { color: #ccc; margin-bottom: 10px; }
+    .explain ul { color: #ccc; padding-left: 20px; }
+    .explain ul li { margin-bottom: 6px; }
+    .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; margin-right: 6px; }
+    .tag.easy  { background: #0d2818; color: #28a745; border: 1px solid #28a745; }
+    .tag.topic { background: #1a1d2e; color: #8b5cf6; border: 1px solid #8b5cf6; }
+    pre { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.6; color: #a8d8a8; margin: 10px 0 18px; }
+    .complexity-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
+    .complexity-table th, .complexity-table td { padding: 10px 14px; border: 1px solid #2a2d3e; text-align: left; }
+    .complexity-table th { background: #1a1d2e; color: #888; font-size: 0.85rem; text-transform: uppercase; }
+    .complexity-table td { color: #ccc; }
+    code { background: #1e2133; padding: 1px 5px; border-radius: 3px; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>009. Palindrome Number</h1>
+  <span>Reverse Half · O(log x) Time · O(1) Space</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('animation')">Animation</div>
+  <div class="tab"        onclick="switchTab('explanation')">Explanation</div>
+</div>
+
+<div id="panel-animation" class="panel active">
+  <div class="controls">
+    <button id="btnPlay"  onclick="togglePlay()">▶ Play</button>
+    <button id="btnStep"  onclick="stepForward()">Step →</button>
+    <button id="btnReset" onclick="resetAnim()">↺ Reset</button>
+    <span class="speed-label">Speed:</span>
+    <input type="range" id="speedRange" min="400" max="2000" value="900" step="100"/>
+  </div>
+  <div id="statusMsg">Press Play or Step to start.</div>
+
+  <div class="num-section">
+    <div class="num-row">
+      <span class="num-label">x (remaining)</span>
+      <div id="xDigits" style="display:flex;gap:8px;"></div>
+    </div>
+    <div class="num-row">
+      <span class="num-label">rev (right half)</span>
+      <div id="revDigits" style="display:flex;gap:8px;"></div>
+    </div>
+  </div>
+
+  <div class="half-compare">
+    <div class="half-box" id="hboxX"><div class="hlabel">x (left half)</div><div class="hval" id="hvalX">-</div></div>
+    <div style="display:flex;align-items:center;font-size:1.5rem;color:#555;">=?</div>
+    <div class="half-box" id="hboxRev"><div class="hlabel">rev (right half reversed)</div><div class="hval" id="hvalRev">-</div></div>
+  </div>
+
+  <div class="verdict" id="verdict"></div>
+</div>
+
+<div id="panel-explanation" class="panel">
+  <div class="explain">
+    <div>
+      <span class="tag easy">Easy</span>
+      <span class="tag topic">Math</span>
+    </div>
+
+    <h2>Problem</h2>
+    <p>Given an integer <code>x</code>, return <code>true</code> if <code>x</code> is a palindrome (reads the same forward and backward).</p>
+    <p>Negative numbers and numbers ending in 0 (except 0 itself) are never palindromes.</p>
+
+    <h2>Approach — Reverse the Second Half Only</h2>
+    <p>Converting to string works but uses O(n) space. A smarter approach: reverse only the second half of the number and compare it to the first half.</p>
+    <ul>
+      <li>Quick return: negative numbers → false. <code>x % 10 == 0 and x != 0</code> → false.</li>
+      <li>Repeatedly pop the last digit of <code>x</code> and push it into <code>rev</code>.</li>
+      <li>Stop when <code>rev >= x</code> (we've processed the right half).</li>
+      <li>Palindrome if <code>x == rev</code> (even length) or <code>x == rev // 10</code> (odd length, middle digit ignored).</li>
+    </ul>
+
+    <h2>Solution (Python)</h2>
+<pre>def isPalindrome(x: int) -> bool:
+    if x < 0 or (x % 10 == 0 and x != 0):
+        return False
+    rev = 0
+    while x > rev:
+        rev = rev * 10 + x % 10
+        x //= 10
+    # even length: x == rev
+    # odd length:  x == rev // 10  (middle digit in rev)
+    return x == rev or x == rev // 10</pre>
+
+    <h2>Solution (JavaScript)</h2>
+<pre>function isPalindrome(x) {
+    if (x < 0 || (x % 10 === 0 && x !== 0)) return false;
+    let rev = 0;
+    while (x > rev) {
+        rev = rev * 10 + x % 10;
+        x = Math.floor(x / 10);
+    }
+    return x === rev || x === Math.floor(rev / 10);
+}</pre>
+
+    <h2>Complexity</h2>
+    <table class="complexity-table">
+      <tr><th>Metric</th><th>Value</th><th>Reason</th></tr>
+      <tr><td>Time</td><td>O(log x)</td><td>Process half the digits of x</td></tr>
+      <tr><td>Space</td><td>O(1)</td><td>No string conversion, only integers</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+  const INPUT = 121;
+  let steps = [], stepIdx = 0, playTimer = null, isPlaying = false;
+
+  function buildSteps() {
+    const s = [];
+    if (INPUT < 0 || (INPUT % 10 === 0 && INPUT !== 0)) {
+      s.push({ msg: `x=${INPUT} is negative or ends in 0 → false.`, x: INPUT, rev: 0, done: true, result: false });
+      return s;
+    }
+    s.push({ msg: `x=${INPUT}. Reverse the right half until rev >= x.`, x: INPUT, rev: 0 });
+    let x = INPUT, rev = 0;
+    while (x > rev) {
+      rev = rev * 10 + x % 10;
+      x = Math.floor(x / 10);
+      s.push({ msg: `Pop ${INPUT}: x=${x}, rev=${rev}. ${x > rev ? 'Continue...' : 'rev ≥ x → stop.'}`, x, rev });
+    }
+    const isPalin = x === rev || x === Math.floor(rev / 10);
+    s.push({ msg: `Compare: x=${x} vs rev=${rev}${x !== rev ? ` or rev//10=${Math.floor(rev/10)}` : ''}. ${isPalin ? '✓ Palindrome!' : '✗ Not a palindrome.'}`, x, rev, done: true, result: isPalin });
+    return s;
+  }
+
+  function numToDigits(n) {
+    return String(Math.abs(n)).split('').map(Number);
+  }
+
+  function renderDigits(id, digits, color) {
+    const el = document.getElementById(id);
+    el.innerHTML = '';
+    digits.forEach((d, i) => {
+      const c = document.createElement('div');
+      c.className = 'ndigit';
+      c.style.borderColor = color;
+      c.style.background = color + '15';
+      c.innerHTML = `${d}<span class="nidx">${i}</span>`;
+      el.appendChild(c);
+    });
+  }
+
+  function renderStep(s) {
+    document.getElementById('statusMsg').textContent = s.msg;
+    renderDigits('xDigits',   numToDigits(s.x),   '#4f8ef7');
+    renderDigits('revDigits', numToDigits(s.rev),  '#f7a94f');
+    document.getElementById('hvalX').textContent   = s.x;
+    document.getElementById('hvalRev').textContent = s.rev;
+
+    const verdict = document.getElementById('verdict');
+    const hboxX   = document.getElementById('hboxX');
+    const hboxRev = document.getElementById('hboxRev');
+    if (s.done) {
+      verdict.className = `verdict show ${s.result}`;
+      verdict.textContent = s.result ? `true — ${INPUT} is a palindrome` : `false — ${INPUT} is not a palindrome`;
+      hboxX.classList.toggle('match-box',   s.result);
+      hboxX.classList.toggle('nomatch-box', !s.result);
+      hboxRev.classList.toggle('match-box',   s.result);
+      hboxRev.classList.toggle('nomatch-box', !s.result);
+    } else {
+      verdict.className = 'verdict';
+      hboxX.classList.remove('match-box','nomatch-box');
+      hboxRev.classList.remove('match-box','nomatch-box');
+    }
+  }
+
+  function init() { steps = buildSteps(); stepIdx = 0; renderStep(steps[0]); }
+  function stepForward() {
+    if (stepIdx < steps.length - 1) { stepIdx++; renderStep(steps[stepIdx]); }
+    if (stepIdx === steps.length - 1 && isPlaying) stopPlay();
+  }
+  function togglePlay() { isPlaying ? stopPlay() : startPlay(); }
+  function startPlay() {
+    isPlaying = true; document.getElementById('btnPlay').textContent = '⏸ Pause';
+    const spd = 2300 - parseInt(document.getElementById('speedRange').value);
+    playTimer = setInterval(() => { if (stepIdx >= steps.length-1) { stopPlay(); return; } stepForward(); }, spd);
+  }
+  function stopPlay() { isPlaying = false; document.getElementById('btnPlay').textContent = '▶ Play'; clearInterval(playTimer); }
+  function resetAnim() { stopPlay(); stepIdx = 0; renderStep(steps[0]); }
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['animation','explanation'][i] === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+  init();
+</script>
+</body>
+</html>

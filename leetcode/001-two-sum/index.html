@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>001 - Two Sum</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+    header { background: #1a1d2e; padding: 16px 24px; border-bottom: 2px solid #4f8ef7; }
+    header h1 { font-size: 1.3rem; color: #4f8ef7; }
+    header span { font-size: 0.85rem; color: #888; margin-left: 12px; }
+    .tabs { display: flex; background: #1a1d2e; border-bottom: 1px solid #2a2d3e; }
+    .tab { padding: 12px 28px; cursor: pointer; font-size: 0.95rem; color: #888; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .tab.active { color: #4f8ef7; border-bottom-color: #4f8ef7; background: #0f1117; }
+    .tab:hover:not(.active) { color: #ccc; background: #22253a; }
+    .panel { display: none; padding: 32px; }
+    .panel.active { display: block; }
+
+    /* ANIMATION TAB */
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 28px; flex-wrap: wrap; }
+    button { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s; }
+    button:hover { opacity: 0.85; }
+    #btnPlay  { background: #4f8ef7; color: #fff; }
+    #btnStep  { background: #28a745; color: #fff; }
+    #btnReset { background: #555; color: #fff; }
+    .speed-label { color: #888; font-size: 0.85rem; }
+    input[type=range] { accent-color: #4f8ef7; }
+    #statusMsg { font-size: 0.95rem; color: #ffd700; min-height: 1.4em; margin-bottom: 16px; }
+
+    .array-row { display: flex; gap: 8px; align-items: center; margin-bottom: 20px; }
+    .array-label { width: 90px; color: #888; font-size: 0.85rem; }
+    .cell {
+      width: 56px; height: 56px; display: flex; align-items: center; justify-content: center;
+      border-radius: 8px; font-size: 1.1rem; font-weight: 700;
+      border: 2px solid #2a2d3e; background: #1e2133; position: relative; transition: all 0.3s;
+    }
+    .cell .idx { position: absolute; bottom: 2px; right: 5px; font-size: 0.6rem; color: #555; font-weight: 400; }
+    .cell.current  { border-color: #4f8ef7; background: #1a2a4a; box-shadow: 0 0 12px #4f8ef740; }
+    .cell.found    { border-color: #28a745; background: #0d2818; box-shadow: 0 0 12px #28a74540; }
+    .cell.searched { border-color: #888; background: #1a1d2e; opacity: 0.6; }
+
+    .hashmap-section { margin-top: 24px; }
+    .hashmap-section h3 { font-size: 0.85rem; color: #888; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 1px; }
+    .hashmap-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .hash-entry {
+      background: #1e2133; border: 1px solid #2a2d3e; border-radius: 6px;
+      padding: 6px 12px; font-size: 0.82rem; font-family: monospace;
+      transition: all 0.3s;
+    }
+    .hash-entry.highlight { border-color: #ffd700; background: #2a2400; color: #ffd700; }
+
+    .result-box { margin-top: 24px; background: #0d2818; border: 2px solid #28a745; border-radius: 8px; padding: 14px 20px; display: none; }
+    .result-box.show { display: block; }
+    .result-box h3 { color: #28a745; font-size: 1rem; margin-bottom: 4px; }
+    .result-box p  { font-size: 1.1rem; }
+
+    /* EXPLANATION TAB */
+    .explain { max-width: 800px; line-height: 1.75; }
+    .explain h2 { color: #4f8ef7; font-size: 1.15rem; margin: 24px 0 10px; border-left: 3px solid #4f8ef7; padding-left: 12px; }
+    .explain h2:first-child { margin-top: 0; }
+    .explain p  { color: #ccc; margin-bottom: 10px; }
+    .explain ul { color: #ccc; padding-left: 20px; }
+    .explain ul li { margin-bottom: 6px; }
+    .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; margin-right: 6px; }
+    .tag.easy   { background: #0d2818; color: #28a745; border: 1px solid #28a745; }
+    .tag.medium { background: #2a1d00; color: #ffa500; border: 1px solid #ffa500; }
+    .tag.hard   { background: #2a0d0d; color: #f44; border: 1px solid #f44; }
+    .tag.topic  { background: #1a1d2e; color: #4f8ef7; border: 1px solid #4f8ef7; }
+    pre { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.6; color: #a8d8a8; margin: 10px 0 18px; }
+    .complexity-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
+    .complexity-table th, .complexity-table td { padding: 10px 14px; border: 1px solid #2a2d3e; text-align: left; }
+    .complexity-table th { background: #1a1d2e; color: #888; font-size: 0.85rem; text-transform: uppercase; }
+    .complexity-table td { color: #ccc; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>001. Two Sum</h1>
+  <span>Hash Map · O(n) Time · O(n) Space</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('animation')">Animation</div>
+  <div class="tab"        onclick="switchTab('explanation')">Explanation</div>
+</div>
+
+<!-- ANIMATION PANEL -->
+<div id="panel-animation" class="panel active">
+  <div class="controls">
+    <button id="btnPlay"  onclick="togglePlay()">▶ Play</button>
+    <button id="btnStep"  onclick="stepForward()">Step →</button>
+    <button id="btnReset" onclick="resetAnim()">↺ Reset</button>
+    <span class="speed-label">Speed:</span>
+    <input type="range" id="speedRange" min="200" max="2000" value="900" step="100"/>
+  </div>
+
+  <div id="statusMsg">Press Play or Step to start the animation.</div>
+
+  <div class="array-row">
+    <span class="array-label">nums[]</span>
+    <div id="arrayCells"></div>
+  </div>
+  <div style="color:#888;font-size:0.85rem;margin-bottom:8px;">
+    Target: <strong id="targetDisplay" style="color:#ffd700;"></strong>
+  </div>
+
+  <div class="hashmap-section">
+    <h3>Hash Map (value → index)</h3>
+    <div class="hashmap-grid" id="hashmapGrid"></div>
+  </div>
+
+  <div class="result-box" id="resultBox">
+    <h3>Found!</h3>
+    <p id="resultText"></p>
+  </div>
+</div>
+
+<!-- EXPLANATION PANEL -->
+<div id="panel-explanation" class="panel">
+  <div class="explain">
+    <div>
+      <span class="tag easy">Easy</span>
+      <span class="tag topic">Array</span>
+      <span class="tag topic">Hash Table</span>
+    </div>
+
+    <h2>Problem</h2>
+    <p>Given an array of integers <code>nums</code> and an integer <code>target</code>, return the indices of the two numbers that add up to <code>target</code>. Each input has exactly one solution and you may not use the same element twice.</p>
+
+    <h2>Approach — One-Pass Hash Map</h2>
+    <p>The key insight: for each element <code>nums[i]</code>, the complement we need is <code>target - nums[i]</code>. Instead of scanning the whole array again (brute force O(n²)), we store each value → index in a hash map as we walk forward. Before storing, we check if the complement is already in the map.</p>
+    <ul>
+      <li>Iterate through <code>nums</code> with index <code>i</code>.</li>
+      <li>Compute <code>complement = target - nums[i]</code>.</li>
+      <li>If <code>complement</code> exists in the map → return <code>[map[complement], i]</code>.</li>
+      <li>Otherwise store <code>map[nums[i]] = i</code> and continue.</li>
+    </ul>
+
+    <h2>Solution (Python)</h2>
+<pre>def twoSum(nums: list[int], target: int) -> list[int]:
+    seen = {}                          # value → index
+    for i, num in enumerate(nums):
+        complement = target - num
+        if complement in seen:
+            return [seen[complement], i]
+        seen[num] = i</pre>
+
+    <h2>Solution (JavaScript)</h2>
+<pre>function twoSum(nums, target) {
+    const seen = new Map();
+    for (let i = 0; i < nums.length; i++) {
+        const complement = target - nums[i];
+        if (seen.has(complement)) {
+            return [seen.get(complement), i];
+        }
+        seen.set(nums[i], i);
+    }
+}</pre>
+
+    <h2>Complexity</h2>
+    <table class="complexity-table">
+      <tr><th>Metric</th><th>Value</th><th>Reason</th></tr>
+      <tr><td>Time</td><td>O(n)</td><td>Single pass through the array</td></tr>
+      <tr><td>Space</td><td>O(n)</td><td>Hash map stores up to n entries</td></tr>
+    </table>
+
+    <h2>Why not brute force?</h2>
+    <p>The naive approach checks every pair (i, j) → O(n²) time. The hash map trades space for time: each lookup is O(1) average, reducing total cost to O(n).</p>
+  </div>
+</div>
+
+<script>
+  const NUMS   = [2, 7, 11, 15, 3, 6];
+  const TARGET = 9;
+  let steps = [], stepIdx = 0, playTimer = null, isPlaying = false;
+
+  function buildSteps() {
+    const s = [];
+    const map = {};
+    s.push({ type: 'start', msg: `Array: [${NUMS}]  |  Target: ${TARGET}. Starting one-pass hash map scan.`, current: -1, map: {} });
+    for (let i = 0; i < NUMS.length; i++) {
+      const comp = TARGET - NUMS[i];
+      const snapMap = {...map};
+      if (comp in map) {
+        s.push({ type: 'check', msg: `i=${i}, nums[i]=${NUMS[i]}. Need complement ${comp}. ✓ Found in map at index ${map[comp]}!`, current: i, found: [map[comp], i], map: snapMap });
+        s.push({ type: 'done',  msg: `Answer: [${map[comp]}, ${i}]  →  nums[${map[comp]}]+nums[${i}] = ${NUMS[map[comp]]}+${NUMS[i]} = ${TARGET}`, current: i, found: [map[comp], i], map: snapMap });
+        return s;
+      }
+      s.push({ type: 'check', msg: `i=${i}, nums[i]=${NUMS[i]}. Need complement ${comp}. ✗ Not in map yet. Storing ${NUMS[i]}→${i}.`, current: i, map: snapMap });
+      map[NUMS[i]] = i;
+    }
+    return s;
+  }
+
+  function renderStep(s) {
+    document.getElementById('statusMsg').textContent = s.msg;
+    // cells
+    const container = document.getElementById('arrayCells');
+    container.innerHTML = '';
+    const row = document.createElement('div');
+    row.style.display='flex'; row.style.gap='8px';
+    NUMS.forEach((v, i) => {
+      const c = document.createElement('div');
+      c.className = 'cell';
+      if (s.found && s.found.includes(i)) c.classList.add('found');
+      else if (i === s.current) c.classList.add('current');
+      else if (s.current > -1 && i < s.current) c.classList.add('searched');
+      c.innerHTML = `${v}<span class="idx">${i}</span>`;
+      row.appendChild(c);
+    });
+    container.appendChild(row);
+    // hashmap
+    const grid = document.getElementById('hashmapGrid');
+    grid.innerHTML = '';
+    const newKey = s.type === 'check' && s.current >= 0 && !(TARGET - NUMS[s.current] in s.map) ? NUMS[s.current] : null;
+    Object.entries(s.map).forEach(([k, v]) => {
+      const e = document.createElement('div');
+      e.className = 'hash-entry';
+      e.textContent = `${k} → ${v}`;
+      grid.appendChild(e);
+    });
+    // result
+    const rb = document.getElementById('resultBox');
+    if (s.type === 'done') {
+      rb.classList.add('show');
+      document.getElementById('resultText').textContent =
+        `Indices [${s.found[0]}, ${s.found[1]}] — nums[${s.found[0]}] + nums[${s.found[1]}] = ${NUMS[s.found[0]]} + ${NUMS[s.found[1]]} = ${TARGET}`;
+    } else {
+      rb.classList.remove('show');
+    }
+  }
+
+  function init() {
+    document.getElementById('targetDisplay').textContent = TARGET;
+    steps = buildSteps();
+    stepIdx = 0;
+    renderStep(steps[0]);
+  }
+
+  function stepForward() {
+    if (stepIdx < steps.length - 1) {
+      stepIdx++;
+      renderStep(steps[stepIdx]);
+    }
+    if (stepIdx === steps.length - 1 && isPlaying) stopPlay();
+  }
+
+  function togglePlay() {
+    isPlaying ? stopPlay() : startPlay();
+  }
+
+  function startPlay() {
+    isPlaying = true;
+    document.getElementById('btnPlay').textContent = '⏸ Pause';
+    const speed = 2200 - parseInt(document.getElementById('speedRange').value);
+    playTimer = setInterval(() => {
+      if (stepIdx >= steps.length - 1) { stopPlay(); return; }
+      stepForward();
+    }, speed);
+  }
+
+  function stopPlay() {
+    isPlaying = false;
+    document.getElementById('btnPlay').textContent = '▶ Play';
+    clearInterval(playTimer);
+  }
+
+  function resetAnim() {
+    stopPlay();
+    stepIdx = 0;
+    renderStep(steps[0]);
+    document.getElementById('resultBox').classList.remove('show');
+  }
+
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['animation','explanation'][i] === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+
+  init();
+</script>
+</body>
+</html>

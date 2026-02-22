@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>007 - Reverse Integer</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+    header { background: #1a1d2e; padding: 16px 24px; border-bottom: 2px solid #10b981; }
+    header h1 { font-size: 1.3rem; color: #10b981; }
+    header span { font-size: 0.85rem; color: #888; margin-left: 12px; }
+    .tabs { display: flex; background: #1a1d2e; border-bottom: 1px solid #2a2d3e; }
+    .tab { padding: 12px 28px; cursor: pointer; font-size: 0.95rem; color: #888; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .tab.active { color: #10b981; border-bottom-color: #10b981; background: #0f1117; }
+    .tab:hover:not(.active) { color: #ccc; background: #22253a; }
+    .panel { display: none; padding: 32px; }
+    .panel.active { display: block; }
+
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+    button { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s; }
+    button:hover { opacity: 0.85; }
+    #btnPlay  { background: #10b981; color: #000; }
+    #btnStep  { background: #4f8ef7; color: #fff; }
+    #btnReset { background: #555; color: #fff; }
+    input[type=range] { accent-color: #10b981; }
+    .speed-label { color: #888; font-size: 0.85rem; }
+    #statusMsg { font-size: 0.95rem; color: #ffd700; min-height: 1.6em; margin-bottom: 24px; line-height: 1.5; }
+
+    .digit-row { display: flex; gap: 8px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+    .dlabel { width: 100px; color: #888; font-size: 0.85rem; }
+    .digit {
+      width: 52px; height: 58px; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; border-radius: 8px; border: 2px solid #2a2d3e;
+      background: #1e2133; font-size: 1.2rem; font-weight: 700; transition: all 0.3s;
+      position: relative;
+    }
+    .digit .pos { position: absolute; bottom: 3px; right: 5px; font-size: 0.58rem; color: #555; }
+    .digit.active   { border-color: #10b981; background: #001a10; box-shadow: 0 0 14px #10b98150; }
+    .digit.popped   { border-color: #f7a94f; background: #2a1a00; }
+    .digit.added    { border-color: #4f8ef7; background: #0a1a3a; }
+    .digit.overflow { border-color: #f44; background: #2a0000; }
+
+    .ops-section { display: flex; gap: 20px; flex-wrap: wrap; margin-bottom: 28px; }
+    .op-box { background: #1e2133; border: 1px solid #2a2d3e; border-radius: 8px; padding: 14px 18px; min-width: 160px; }
+    .op-box .olabel { font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    .op-box .oval   { font-size: 1.4rem; font-weight: 700; color: #10b981; font-family: monospace; }
+    .op-box.warn .oval { color: #f44; }
+
+    /* Explanation */
+    .explain { max-width: 800px; line-height: 1.75; }
+    .explain h2 { color: #10b981; font-size: 1.15rem; margin: 24px 0 10px; border-left: 3px solid #10b981; padding-left: 12px; }
+    .explain h2:first-child { margin-top: 0; }
+    .explain p  { color: #ccc; margin-bottom: 10px; }
+    .explain ul { color: #ccc; padding-left: 20px; }
+    .explain ul li { margin-bottom: 6px; }
+    .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; margin-right: 6px; }
+    .tag.medium { background: #2a1d00; color: #ffa500; border: 1px solid #ffa500; }
+    .tag.topic  { background: #1a1d2e; color: #10b981; border: 1px solid #10b981; }
+    pre { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.6; color: #a8d8a8; margin: 10px 0 18px; }
+    .complexity-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
+    .complexity-table th, .complexity-table td { padding: 10px 14px; border: 1px solid #2a2d3e; text-align: left; }
+    .complexity-table th { background: #1a1d2e; color: #888; font-size: 0.85rem; text-transform: uppercase; }
+    .complexity-table td { color: #ccc; }
+    code { background: #1e2133; padding: 1px 5px; border-radius: 3px; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>007. Reverse Integer</h1>
+  <span>Math / Digit Extraction · O(log x) Time · O(1) Space</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('animation')">Animation</div>
+  <div class="tab"        onclick="switchTab('explanation')">Explanation</div>
+</div>
+
+<div id="panel-animation" class="panel active">
+  <div class="controls">
+    <button id="btnPlay"  onclick="togglePlay()">▶ Play</button>
+    <button id="btnStep"  onclick="stepForward()">Step →</button>
+    <button id="btnReset" onclick="resetAnim()">↺ Reset</button>
+    <span class="speed-label">Speed:</span>
+    <input type="range" id="speedRange" min="400" max="2000" value="900" step="100"/>
+  </div>
+  <div id="statusMsg">Press Play or Step to start.</div>
+
+  <div class="digit-row">
+    <span class="dlabel">Input x</span>
+    <div id="inputDigits" style="display:flex;gap:8px;"></div>
+  </div>
+  <div class="digit-row">
+    <span class="dlabel">Rev built</span>
+    <div id="revDigits" style="display:flex;gap:8px;"></div>
+  </div>
+
+  <div class="ops-section">
+    <div class="op-box"><div class="olabel">Current x</div><div class="oval" id="opX">-</div></div>
+    <div class="op-box"><div class="olabel">Popped digit (x%10)</div><div class="oval" id="opDigit">-</div></div>
+    <div class="op-box"><div class="olabel">Reversed so far</div><div class="oval" id="opRev">0</div></div>
+    <div class="op-box" id="overflowBox"><div class="olabel">32-bit Overflow?</div><div class="oval" id="opOverflow">No</div></div>
+  </div>
+</div>
+
+<div id="panel-explanation" class="panel">
+  <div class="explain">
+    <div>
+      <span class="tag medium">Medium</span>
+      <span class="tag topic">Math</span>
+    </div>
+
+    <h2>Problem</h2>
+    <p>Given a signed 32-bit integer <code>x</code>, reverse its digits. Return 0 if the result would overflow the 32-bit signed integer range <code>[−2³¹, 2³¹ − 1]</code>.</p>
+
+    <h2>Approach — Pop and Push Digits</h2>
+    <p>Extract the last digit of <code>x</code> with <code>x % 10</code>, then build the result by multiplying the current result by 10 and adding the digit. <strong>Check for overflow before each multiplication</strong> to avoid undefined behavior.</p>
+    <ul>
+      <li>Pop last digit: <code>digit = x % 10</code>, then <code>x = x // 10</code>.</li>
+      <li>Before updating: if <code>rev > INT_MAX/10</code> or <code>(rev == INT_MAX/10 and digit > 7)</code> → overflow.</li>
+      <li>Similarly check for negative overflow.</li>
+      <li>Push digit: <code>rev = rev * 10 + digit</code>.</li>
+    </ul>
+
+    <h2>Solution (Python)</h2>
+<pre>def reverse(x: int) -> int:
+    INT_MAX = 2**31 - 1   # 2147483647
+    INT_MIN = -(2**31)    # -2147483648
+    sign = -1 if x < 0 else 1
+    x = abs(x)
+    rev = 0
+    while x != 0:
+        digit = x % 10
+        x //= 10
+        if rev > (INT_MAX - digit) // 10:
+            return 0
+        rev = rev * 10 + digit
+    return sign * rev</pre>
+
+    <h2>Solution (JavaScript)</h2>
+<pre>function reverse(x) {
+    const MAX = 2**31 - 1, MIN = -(2**31);
+    const sign = x < 0 ? -1 : 1;
+    x = Math.abs(x);
+    let rev = 0;
+    while (x !== 0) {
+        const digit = x % 10;
+        x = Math.floor(x / 10);
+        if (rev > Math.floor((MAX - digit) / 10)) return 0;
+        rev = rev * 10 + digit;
+    }
+    const result = sign * rev;
+    return result >= MIN && result <= MAX ? result : 0;
+}</pre>
+
+    <h2>Complexity</h2>
+    <table class="complexity-table">
+      <tr><th>Metric</th><th>Value</th><th>Reason</th></tr>
+      <tr><td>Time</td><td>O(log x)</td><td>Number of digits in x</td></tr>
+      <tr><td>Space</td><td>O(1)</td><td>Only a few variables</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+  const INPUT = 1534236469;
+  const INT_MAX = 2147483647;
+
+  let steps = [], stepIdx = 0, playTimer = null, isPlaying = false;
+
+  function buildSteps() {
+    const s = [];
+    let x = Math.abs(INPUT);
+    let rev = 0;
+    const inputDigits = String(INPUT).split('').map(Number);
+    s.push({ msg: `Input: ${INPUT}. Extract digits from right, build reversed number. Check 32-bit overflow.`, x, rev, digit: null, overflow: false, inputDigits: [...inputDigits], revDigits: [] });
+    const revDigits = [];
+    while (x !== 0) {
+      const digit = x % 10;
+      x = Math.floor(x / 10);
+      const wouldOverflow = rev > Math.floor((INT_MAX - digit) / 10);
+      revDigits.push(digit);
+      if (wouldOverflow) {
+        s.push({ msg: `Pop digit ${digit}. rev*10+${digit} would overflow INT_MAX(${INT_MAX})! Return 0.`, x, rev, digit, overflow: true, inputDigits: [...inputDigits], revDigits: [...revDigits] });
+        s.push({ msg: `Result: 0 (overflow detected)`, x: 0, rev: 0, digit, overflow: true, inputDigits, revDigits, done: true });
+        return s;
+      }
+      rev = rev * 10 + digit;
+      s.push({ msg: `Pop digit ${digit}. rev = ${rev - digit} * 10 + ${digit} = ${rev}. No overflow.`, x, rev, digit, overflow: false, inputDigits: [...inputDigits], revDigits: [...revDigits] });
+    }
+    s.push({ msg: `Done! Reversed: ${rev}.`, x: 0, rev, digit: null, overflow: false, inputDigits, revDigits, done: true });
+    return s;
+  }
+
+  function renderStep(s) {
+    document.getElementById('statusMsg').textContent = s.msg;
+    // Input digits
+    const inEl = document.getElementById('inputDigits');
+    inEl.innerHTML = '';
+    s.inputDigits.forEach((d, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'digit';
+      cell.textContent = d;
+      cell.innerHTML = `${d}<span class="pos">${i}</span>`;
+      inEl.appendChild(cell);
+    });
+    // Rev digits
+    const revEl = document.getElementById('revDigits');
+    revEl.innerHTML = '';
+    s.revDigits.forEach((d, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'digit ' + (s.overflow && i === s.revDigits.length-1 ? 'overflow' : 'added');
+      cell.innerHTML = `${d}<span class="pos">${i}</span>`;
+      revEl.appendChild(cell);
+    });
+    document.getElementById('opX').textContent = s.x;
+    document.getElementById('opDigit').textContent = s.digit !== null ? s.digit : '-';
+    document.getElementById('opRev').textContent = s.rev;
+    const ob = document.getElementById('overflowBox');
+    const ov = document.getElementById('opOverflow');
+    ov.textContent = s.overflow ? 'YES → return 0' : 'No';
+    ob.classList.toggle('warn', s.overflow);
+  }
+
+  function init() { steps = buildSteps(); stepIdx = 0; renderStep(steps[0]); }
+  function stepForward() {
+    if (stepIdx < steps.length - 1) { stepIdx++; renderStep(steps[stepIdx]); }
+    if (stepIdx === steps.length - 1 && isPlaying) stopPlay();
+  }
+  function togglePlay() { isPlaying ? stopPlay() : startPlay(); }
+  function startPlay() {
+    isPlaying = true; document.getElementById('btnPlay').textContent = '⏸ Pause';
+    const spd = 2300 - parseInt(document.getElementById('speedRange').value);
+    playTimer = setInterval(() => { if (stepIdx >= steps.length-1) { stopPlay(); return; } stepForward(); }, spd);
+  }
+  function stopPlay() { isPlaying = false; document.getElementById('btnPlay').textContent = '▶ Play'; clearInterval(playTimer); }
+  function resetAnim() { stopPlay(); stepIdx = 0; renderStep(steps[0]); }
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['animation','explanation'][i] === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+  init();
+</script>
+</body>
+</html>

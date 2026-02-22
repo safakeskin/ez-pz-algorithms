@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>002 - Add Two Numbers</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+    header { background: #1a1d2e; padding: 16px 24px; border-bottom: 2px solid #f7a94f; }
+    header h1 { font-size: 1.3rem; color: #f7a94f; }
+    header span { font-size: 0.85rem; color: #888; margin-left: 12px; }
+    .tabs { display: flex; background: #1a1d2e; border-bottom: 1px solid #2a2d3e; }
+    .tab { padding: 12px 28px; cursor: pointer; font-size: 0.95rem; color: #888; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .tab.active { color: #f7a94f; border-bottom-color: #f7a94f; background: #0f1117; }
+    .tab:hover:not(.active) { color: #ccc; background: #22253a; }
+    .panel { display: none; padding: 32px; }
+    .panel.active { display: block; }
+
+    /* Controls */
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 28px; flex-wrap: wrap; }
+    button { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s; }
+    button:hover { opacity: 0.85; }
+    #btnPlay  { background: #f7a94f; color: #000; }
+    #btnStep  { background: #28a745; color: #fff; }
+    #btnReset { background: #555; color: #fff; }
+    .speed-label { color: #888; font-size: 0.85rem; }
+    input[type=range] { accent-color: #f7a94f; }
+    #statusMsg { font-size: 0.95rem; color: #ffd700; min-height: 1.4em; margin-bottom: 24px; }
+
+    /* Linked list display */
+    .ll-row { display: flex; align-items: center; margin-bottom: 20px; gap: 0; }
+    .ll-label { width: 60px; color: #888; font-size: 0.82rem; }
+    .ll-wrap { display: flex; align-items: center; flex-wrap: wrap; gap: 0; }
+    .node {
+      display: flex; align-items: center; justify-content: center;
+      width: 52px; height: 52px; border-radius: 50%; border: 2px solid #2a2d3e;
+      background: #1e2133; font-size: 1.1rem; font-weight: 700; position: relative;
+      transition: all 0.3s; flex-shrink: 0;
+    }
+    .node.active  { border-color: #f7a94f; background: #2a1a00; box-shadow: 0 0 14px #f7a94f50; }
+    .node.done    { border-color: #28a745; background: #0d2818; }
+    .arrow { color: #444; font-size: 1.2rem; margin: 0 4px; }
+    .null-node { color: #444; font-size: 0.8rem; margin-left: 6px; font-style: italic; }
+
+    /* Carry + result area */
+    .carry-area { display: flex; gap: 24px; align-items: center; margin: 24px 0 16px; }
+    .carry-box { background: #1e2133; border: 2px solid #444; border-radius: 8px; padding: 10px 20px; text-align: center; transition: all 0.3s; }
+    .carry-box.active { border-color: #f7a94f; background: #2a1a00; }
+    .carry-box .label { font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+    .carry-box .val   { font-size: 1.5rem; font-weight: 700; color: #f7a94f; }
+    .sum-box { background: #1e2133; border: 2px solid #444; border-radius: 8px; padding: 10px 20px; text-align: center; transition: all 0.3s; }
+    .sum-box.active { border-color: #4f8ef7; background: #0a1a3a; }
+    .sum-box .label { font-size: 0.75rem; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+    .sum-box .val   { font-size: 1.5rem; font-weight: 700; color: #4f8ef7; }
+
+    .result-row { display: flex; align-items: center; gap: 0; margin-top: 8px; }
+
+    /* Explanation */
+    .explain { max-width: 800px; line-height: 1.75; }
+    .explain h2 { color: #f7a94f; font-size: 1.15rem; margin: 24px 0 10px; border-left: 3px solid #f7a94f; padding-left: 12px; }
+    .explain h2:first-child { margin-top: 0; }
+    .explain p  { color: #ccc; margin-bottom: 10px; }
+    .explain ul { color: #ccc; padding-left: 20px; }
+    .explain ul li { margin-bottom: 6px; }
+    .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; margin-right: 6px; }
+    .tag.medium { background: #2a1d00; color: #ffa500; border: 1px solid #ffa500; }
+    .tag.topic  { background: #1a1d2e; color: #f7a94f; border: 1px solid #f7a94f; }
+    pre { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.6; color: #a8d8a8; margin: 10px 0 18px; }
+    .complexity-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
+    .complexity-table th, .complexity-table td { padding: 10px 14px; border: 1px solid #2a2d3e; text-align: left; }
+    .complexity-table th { background: #1a1d2e; color: #888; font-size: 0.85rem; text-transform: uppercase; }
+    .complexity-table td { color: #ccc; }
+    code { background: #1e2133; padding: 1px 5px; border-radius: 3px; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>002. Add Two Numbers</h1>
+  <span>Linked List · O(max(m,n)) Time · O(max(m,n)) Space</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('animation')">Animation</div>
+  <div class="tab"        onclick="switchTab('explanation')">Explanation</div>
+</div>
+
+<!-- ANIMATION PANEL -->
+<div id="panel-animation" class="panel active">
+  <div class="controls">
+    <button id="btnPlay"  onclick="togglePlay()">▶ Play</button>
+    <button id="btnStep"  onclick="stepForward()">Step →</button>
+    <button id="btnReset" onclick="resetAnim()">↺ Reset</button>
+    <span class="speed-label">Speed:</span>
+    <input type="range" id="speedRange" min="300" max="2000" value="900" step="100"/>
+  </div>
+
+  <div id="statusMsg">Press Play or Step to start.</div>
+
+  <div class="ll-row">
+    <span class="ll-label">l1</span>
+    <div class="ll-wrap" id="l1Nodes"></div>
+    <span class="null-node">null</span>
+  </div>
+  <div class="ll-row">
+    <span class="ll-label">l2</span>
+    <div class="ll-wrap" id="l2Nodes"></div>
+    <span class="null-node">null</span>
+  </div>
+
+  <div class="carry-area">
+    <div class="carry-box" id="carryBox">
+      <div class="label">Carry</div>
+      <div class="val" id="carryVal">0</div>
+    </div>
+    <div class="sum-box" id="sumBox">
+      <div class="label">Sum</div>
+      <div class="val" id="sumVal">-</div>
+    </div>
+  </div>
+
+  <div style="color:#888;font-size:0.85rem;margin-bottom:8px;">Result list (built left→right):</div>
+  <div class="result-row" id="resultRow"></div>
+</div>
+
+<!-- EXPLANATION PANEL -->
+<div id="panel-explanation" class="panel">
+  <div class="explain">
+    <div>
+      <span class="tag medium">Medium</span>
+      <span class="tag topic">Linked List</span>
+      <span class="tag topic">Math</span>
+    </div>
+
+    <h2>Problem</h2>
+    <p>Two non-empty linked lists represent two non-negative integers stored in <strong>reverse order</strong> (least significant digit first). Add the two numbers and return the sum as a linked list.</p>
+    <p>Example: <code>2→4→3</code> + <code>5→6→4</code> = <code>7→0→8</code> (342 + 465 = 807)</p>
+
+    <h2>Approach — Simulate Grade-School Addition</h2>
+    <p>Walk both lists simultaneously, digit by digit. At each position, compute <code>sum = l1.val + l2.val + carry</code>. The new node's value is <code>sum % 10</code> and carry for the next step is <code>sum // 10</code>.</p>
+    <ul>
+      <li>Use a dummy head node to simplify list construction.</li>
+      <li>Continue as long as either list has nodes <strong>or</strong> carry ≠ 0.</li>
+      <li>If one list is exhausted, treat its missing value as 0.</li>
+    </ul>
+
+    <h2>Solution (Python)</h2>
+<pre>class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val, self.next = val, next
+
+def addTwoNumbers(l1, l2):
+    dummy = ListNode(0)
+    cur, carry = dummy, 0
+    while l1 or l2 or carry:
+        a = l1.val if l1 else 0
+        b = l2.val if l2 else 0
+        total = a + b + carry
+        carry = total // 10
+        cur.next = ListNode(total % 10)
+        cur = cur.next
+        if l1: l1 = l1.next
+        if l2: l2 = l2.next
+    return dummy.next</pre>
+
+    <h2>Solution (JavaScript)</h2>
+<pre>function addTwoNumbers(l1, l2) {
+    const dummy = new ListNode(0);
+    let cur = dummy, carry = 0;
+    while (l1 || l2 || carry) {
+        const a = l1 ? l1.val : 0;
+        const b = l2 ? l2.val : 0;
+        const total = a + b + carry;
+        carry = Math.floor(total / 10);
+        cur.next = new ListNode(total % 10);
+        cur = cur.next;
+        if (l1) l1 = l1.next;
+        if (l2) l2 = l2.next;
+    }
+    return dummy.next;
+}</pre>
+
+    <h2>Complexity</h2>
+    <table class="complexity-table">
+      <tr><th>Metric</th><th>Value</th><th>Reason</th></tr>
+      <tr><td>Time</td><td>O(max(m, n))</td><td>One pass through the longer list</td></tr>
+      <tr><td>Space</td><td>O(max(m, n))</td><td>Output list has at most max(m,n)+1 nodes</td></tr>
+    </table>
+
+    <h2>Edge Cases</h2>
+    <ul>
+      <li>Lists of different lengths — handled by treating short list's missing digits as 0.</li>
+      <li>Final carry (e.g. 5+5=10) — the <code>while carry</code> condition appends the extra node.</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+  const L1 = [2, 4, 3];
+  const L2 = [5, 6, 4];
+
+  let steps = [], stepIdx = 0, playTimer = null, isPlaying = false;
+
+  function buildSteps() {
+    const s = [];
+    let i = 0, carry = 0;
+    const result = [];
+    s.push({ type: 'start', msg: `l1: ${L1.join('→')}  (represents ${[...L1].reverse().join('')})  |  l2: ${L2.join('→')}  (represents ${[...L2].reverse().join('')})`, l1idx: -1, l2idx: -1, carry: 0, sum: null, result: [] });
+    while (i < L1.length || i < L2.length || carry) {
+      const a = i < L1.length ? L1[i] : 0;
+      const b = i < L2.length ? L2[i] : 0;
+      const total = a + b + carry;
+      const digit = total % 10;
+      const newCarry = Math.floor(total / 10);
+      result.push(digit);
+      s.push({ type: 'step', msg: `Digit ${i}: ${a} + ${b} + carry(${carry}) = ${total}  →  write ${digit}, carry = ${newCarry}`, l1idx: i, l2idx: i, carry: newCarry, sum: total, digit, result: [...result] });
+      carry = newCarry;
+      i++;
+    }
+    s.push({ type: 'done', msg: `Done! Result list: ${result.join('→')}  (represents ${[...result].reverse().join('')} = ${parseInt([...L1].reverse().join('')) + parseInt([...L2].reverse().join(''))})`, l1idx: -1, l2idx: -1, carry: 0, sum: null, result: [...result] });
+    return s;
+  }
+
+  function makeNode(val, cls = '') {
+    return `<div class="node ${cls}">${val}</div><span class="arrow">→</span>`;
+  }
+
+  function renderList(containerId, data, activeIdx) {
+    const c = document.getElementById(containerId);
+    c.innerHTML = '';
+    data.forEach((v, i) => {
+      const node = document.createElement('div');
+      node.className = 'node' + (i === activeIdx ? ' active' : (activeIdx > i ? ' done' : ''));
+      node.textContent = v;
+      c.appendChild(node);
+      if (i < data.length - 1) {
+        const arr = document.createElement('span');
+        arr.className = 'arrow'; arr.textContent = '→';
+        c.appendChild(arr);
+      }
+    });
+  }
+
+  function renderResult(result) {
+    const c = document.getElementById('resultRow');
+    c.innerHTML = '';
+    result.forEach((v, i) => {
+      const node = document.createElement('div');
+      node.className = 'node done';
+      node.textContent = v;
+      c.appendChild(node);
+      if (i < result.length - 1) {
+        const arr = document.createElement('span');
+        arr.className = 'arrow'; arr.textContent = '→';
+        c.appendChild(arr);
+      }
+    });
+    if (result.length > 0) {
+      const nil = document.createElement('span');
+      nil.className = 'null-node'; nil.textContent = 'null';
+      c.appendChild(nil);
+    }
+  }
+
+  function renderStep(s) {
+    document.getElementById('statusMsg').textContent = s.msg;
+    renderList('l1Nodes', L1, s.l1idx);
+    renderList('l2Nodes', L2, s.l2idx);
+    document.getElementById('carryVal').textContent = s.carry;
+    document.getElementById('carryBox').classList.toggle('active', s.carry > 0);
+    document.getElementById('sumVal').textContent = s.sum !== null ? s.sum : '-';
+    document.getElementById('sumBox').classList.toggle('active', s.sum !== null);
+    renderResult(s.result);
+  }
+
+  function init() {
+    steps = buildSteps();
+    stepIdx = 0;
+    renderStep(steps[0]);
+  }
+
+  function stepForward() {
+    if (stepIdx < steps.length - 1) { stepIdx++; renderStep(steps[stepIdx]); }
+    if (stepIdx === steps.length - 1 && isPlaying) stopPlay();
+  }
+  function togglePlay() { isPlaying ? stopPlay() : startPlay(); }
+  function startPlay() {
+    isPlaying = true;
+    document.getElementById('btnPlay').textContent = '⏸ Pause';
+    const spd = 2300 - parseInt(document.getElementById('speedRange').value);
+    playTimer = setInterval(() => { if (stepIdx >= steps.length-1) { stopPlay(); return; } stepForward(); }, spd);
+  }
+  function stopPlay() {
+    isPlaying = false;
+    document.getElementById('btnPlay').textContent = '▶ Play';
+    clearInterval(playTimer);
+  }
+  function resetAnim() { stopPlay(); stepIdx = 0; renderStep(steps[0]); }
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['animation','explanation'][i] === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+
+  init();
+</script>
+</body>
+</html>

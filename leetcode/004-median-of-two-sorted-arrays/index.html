@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>004 - Median of Two Sorted Arrays</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f1117; color: #e0e0e0; min-height: 100vh; }
+    header { background: #1a1d2e; padding: 16px 24px; border-bottom: 2px solid #f43f5e; }
+    header h1 { font-size: 1.3rem; color: #f43f5e; }
+    header span { font-size: 0.85rem; color: #888; margin-left: 12px; }
+    .tabs { display: flex; background: #1a1d2e; border-bottom: 1px solid #2a2d3e; }
+    .tab { padding: 12px 28px; cursor: pointer; font-size: 0.95rem; color: #888; border-bottom: 3px solid transparent; transition: all 0.2s; }
+    .tab.active { color: #f43f5e; border-bottom-color: #f43f5e; background: #0f1117; }
+    .tab:hover:not(.active) { color: #ccc; background: #22253a; }
+    .panel { display: none; padding: 32px; }
+    .panel.active { display: block; }
+
+    .controls { display: flex; gap: 12px; align-items: center; margin-bottom: 28px; flex-wrap: wrap; }
+    button { padding: 8px 20px; border: none; border-radius: 6px; cursor: pointer; font-size: 0.9rem; font-weight: 600; transition: opacity 0.2s; }
+    button:hover { opacity: 0.85; }
+    #btnPlay  { background: #f43f5e; color: #fff; }
+    #btnStep  { background: #28a745; color: #fff; }
+    #btnReset { background: #555; color: #fff; }
+    input[type=range] { accent-color: #f43f5e; }
+    .speed-label { color: #888; font-size: 0.85rem; }
+    #statusMsg { font-size: 0.95rem; color: #ffd700; min-height: 2em; margin-bottom: 24px; line-height: 1.5; }
+
+    /* Arrays */
+    .arr-section { margin-bottom: 24px; }
+    .arr-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .arr-label { width: 36px; color: #888; font-size: 0.85rem; font-weight: 700; }
+    .acell {
+      width: 52px; height: 52px; display: flex; align-items: center; justify-content: center;
+      border-radius: 7px; border: 2px solid #2a2d3e; background: #1e2133;
+      font-size: 1rem; font-weight: 700; transition: all 0.3s; position: relative;
+    }
+    .acell .cidx { position: absolute; bottom: 2px; right: 4px; font-size: 0.6rem; color: #555; }
+    .acell.lo   { border-color: #4f8ef7; background: #0a1a3a; }
+    .acell.hi   { border-color: #f7a94f; background: #2a1a00; }
+    .acell.mid  { border-color: #f43f5e; background: #2a0015; box-shadow: 0 0 14px #f43f5e50; }
+    .acell.partition { border-color: #a855f7; background: #1e0a2e; }
+    .acell.median { border-color: #28a745; background: #0d2818; box-shadow: 0 0 14px #28a74550; }
+
+    .partition-line { width: 4px; height: 52px; background: #f43f5e; border-radius: 2px; margin: 0 4px; opacity: 0.7; }
+
+    /* Stats */
+    .stats-row { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 24px; }
+    .stat-box { background: #1e2133; border: 1px solid #2a2d3e; border-radius: 8px; padding: 10px 16px; }
+    .stat-box .slabel { font-size: 0.72rem; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+    .stat-box .sval   { font-size: 1.2rem; font-weight: 700; color: #f43f5e; font-family: monospace; }
+    .stat-box.green .sval { color: #28a745; }
+
+    /* Explanation */
+    .explain { max-width: 840px; line-height: 1.75; }
+    .explain h2 { color: #f43f5e; font-size: 1.15rem; margin: 24px 0 10px; border-left: 3px solid #f43f5e; padding-left: 12px; }
+    .explain h2:first-child { margin-top: 0; }
+    .explain p  { color: #ccc; margin-bottom: 10px; }
+    .explain ul { color: #ccc; padding-left: 20px; }
+    .explain ul li { margin-bottom: 6px; }
+    .tag { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; margin-right: 6px; }
+    .tag.hard  { background: #2a0d0d; color: #f44; border: 1px solid #f44; }
+    .tag.topic { background: #1a1d2e; color: #f43f5e; border: 1px solid #f43f5e; }
+    pre { background: #1a1d2e; border: 1px solid #2a2d3e; border-radius: 8px; padding: 16px; overflow-x: auto; font-size: 0.88rem; line-height: 1.6; color: #a8d8a8; margin: 10px 0 18px; }
+    .complexity-table { width: 100%; border-collapse: collapse; margin: 10px 0 18px; }
+    .complexity-table th, .complexity-table td { padding: 10px 14px; border: 1px solid #2a2d3e; text-align: left; }
+    .complexity-table th { background: #1a1d2e; color: #888; font-size: 0.85rem; text-transform: uppercase; }
+    .complexity-table td { color: #ccc; }
+    code { background: #1e2133; padding: 1px 5px; border-radius: 3px; font-size: 0.88em; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>004. Median of Two Sorted Arrays</h1>
+  <span>Binary Search · O(log(min(m,n))) Time · O(1) Space</span>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('animation')">Animation</div>
+  <div class="tab"        onclick="switchTab('explanation')">Explanation</div>
+</div>
+
+<div id="panel-animation" class="panel active">
+  <div class="controls">
+    <button id="btnPlay"  onclick="togglePlay()">▶ Play</button>
+    <button id="btnStep"  onclick="stepForward()">Step →</button>
+    <button id="btnReset" onclick="resetAnim()">↺ Reset</button>
+    <span class="speed-label">Speed:</span>
+    <input type="range" id="speedRange" min="400" max="2000" value="900" step="100"/>
+  </div>
+
+  <div id="statusMsg">Press Play or Step to start.</div>
+
+  <div class="arr-section">
+    <div class="arr-row">
+      <span class="arr-label">A</span>
+      <div id="arrA"></div>
+    </div>
+    <div class="arr-row">
+      <span class="arr-label">B</span>
+      <div id="arrB"></div>
+    </div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-box"><div class="slabel">lo</div><div class="sval" id="sLo">-</div></div>
+    <div class="stat-box"><div class="slabel">hi</div><div class="sval" id="sHi">-</div></div>
+    <div class="stat-box"><div class="slabel">partA</div><div class="sval" id="sPartA">-</div></div>
+    <div class="stat-box"><div class="slabel">partB</div><div class="sval" id="sPartB">-</div></div>
+    <div class="stat-box green"><div class="slabel">Median</div><div class="sval" id="sMedian">?</div></div>
+  </div>
+</div>
+
+<div id="panel-explanation" class="panel">
+  <div class="explain">
+    <div>
+      <span class="tag hard">Hard</span>
+      <span class="tag topic">Array</span>
+      <span class="tag topic">Binary Search</span>
+      <span class="tag topic">Divide & Conquer</span>
+    </div>
+
+    <h2>Problem</h2>
+    <p>Given two sorted arrays <code>nums1</code> and <code>nums2</code> of sizes <code>m</code> and <code>n</code>, find the median of the combined sorted array in O(log(min(m,n))) time.</p>
+
+    <h2>Key Insight — Partition Instead of Merge</h2>
+    <p>The median divides the combined array in half. We need to find a partition of <code>A</code> and <code>B</code> such that all elements on the left side are ≤ all elements on the right side.</p>
+    <p>Binary search on the shorter array for its partition point. For each trial partition of A at index <code>partA</code>, the corresponding partition of B is determined: <code>partB = (m+n+1)/2 - partA</code>.</p>
+    <ul>
+      <li>Check if <code>A[partA-1] ≤ B[partB]</code> and <code>B[partB-1] ≤ A[partA]</code>.</li>
+      <li>If <code>A[partA-1] > B[partB]</code> → move partition left (<code>hi = partA - 1</code>).</li>
+      <li>If <code>B[partB-1] > A[partA]</code> → move partition right (<code>lo = partA + 1</code>).</li>
+      <li>When balanced: median = max of left elements (odd total) or average of max-left and min-right (even total).</li>
+    </ul>
+
+    <h2>Solution (Python)</h2>
+<pre>def findMedianSortedArrays(nums1, nums2):
+    A, B = nums1, nums2
+    if len(A) > len(B):
+        A, B = B, A           # ensure A is shorter
+    m, n = len(A), len(B)
+    lo, hi = 0, m
+    while lo <= hi:
+        partA = (lo + hi) // 2
+        partB = (m + n + 1) // 2 - partA
+        maxLeftA  = float('-inf') if partA == 0 else A[partA - 1]
+        minRightA = float('inf')  if partA == m else A[partA]
+        maxLeftB  = float('-inf') if partB == 0 else B[partB - 1]
+        minRightB = float('inf')  if partB == n else B[partB]
+        if maxLeftA <= minRightB and maxLeftB <= minRightA:
+            if (m + n) % 2 == 1:
+                return float(max(maxLeftA, maxLeftB))
+            return (max(maxLeftA, maxLeftB) + min(minRightA, minRightB)) / 2
+        elif maxLeftA > minRightB:
+            hi = partA - 1
+        else:
+            lo = partA + 1</pre>
+
+    <h2>Solution (JavaScript)</h2>
+<pre>function findMedianSortedArrays(nums1, nums2) {
+    let A = nums1, B = nums2;
+    if (A.length > B.length) [A, B] = [B, A];
+    const m = A.length, n = B.length;
+    let lo = 0, hi = m;
+    while (lo <= hi) {
+        const partA = (lo + hi) >> 1;
+        const partB = ((m + n + 1) >> 1) - partA;
+        const maxLA = partA === 0 ? -Infinity : A[partA - 1];
+        const minRA = partA === m ?  Infinity : A[partA];
+        const maxLB = partB === 0 ? -Infinity : B[partB - 1];
+        const minRB = partB === n ?  Infinity : B[partB];
+        if (maxLA <= minRB && maxLB <= minRA) {
+            if ((m + n) % 2 === 1) return Math.max(maxLA, maxLB);
+            return (Math.max(maxLA, maxLB) + Math.min(minRA, minRB)) / 2;
+        } else if (maxLA > minRB) {
+            hi = partA - 1;
+        } else {
+            lo = partA + 1;
+        }
+    }
+}</pre>
+
+    <h2>Complexity</h2>
+    <table class="complexity-table">
+      <tr><th>Metric</th><th>Value</th><th>Reason</th></tr>
+      <tr><td>Time</td><td>O(log(min(m,n)))</td><td>Binary search on the shorter array</td></tr>
+      <tr><td>Space</td><td>O(1)</td><td>Only a few pointer variables</td></tr>
+    </table>
+  </div>
+</div>
+
+<script>
+  const A = [1, 3, 8, 9, 15];
+  const B = [7, 11, 18, 19, 21, 25];
+
+  let steps = [], stepIdx = 0, playTimer = null, isPlaying = false;
+
+  function buildSteps() {
+    const s = [];
+    let lo = 0, hi = A.length;
+    const m = A.length, n = B.length;
+    s.push({ msg: `A=[${A}], B=[${B}]. Binary search on A (shorter). lo=${lo}, hi=${hi}. Total elements: ${m+n}.`, lo, hi, partA: -1, partB: -1, median: null });
+    let iter = 0;
+    while (lo <= hi && iter < 20) {
+      iter++;
+      const partA = Math.floor((lo + hi) / 2);
+      const partB = Math.floor((m + n + 1) / 2) - partA;
+      const maxLA = partA === 0 ? -Infinity : A[partA - 1];
+      const minRA = partA === m ?  Infinity : A[partA];
+      const maxLB = partB === 0 ? -Infinity : B[partB - 1];
+      const minRB = partB === n ?  Infinity : B[partB];
+      s.push({ msg: `partA=${partA}, partB=${partB}. maxLA=${maxLA===Infinity?'∞':maxLA===-Infinity?'-∞':maxLA}, minRA=${minRA===Infinity?'∞':minRA}, maxLB=${maxLB===-Infinity?'-∞':maxLB}, minRB=${minRB===Infinity?'∞':minRB}`, lo, hi, partA, partB, median: null });
+      if (maxLA <= minRB && maxLB <= minRA) {
+        let med;
+        if ((m + n) % 2 === 1) med = Math.max(maxLA, maxLB);
+        else med = (Math.max(maxLA, maxLB) + Math.min(minRA, minRB)) / 2;
+        s.push({ msg: `Partition balanced! Median = ${med}`, lo, hi, partA, partB, median: med });
+        return s;
+      } else if (maxLA > minRB) {
+        s.push({ msg: `maxLA(${maxLA}) > minRB(${minRB}): A partition too far right. Move hi to ${partA-1}.`, lo, hi: partA-1, partA, partB, median: null });
+        hi = partA - 1;
+      } else {
+        s.push({ msg: `maxLB(${maxLB}) > minRA(${minRA}): A partition too far left. Move lo to ${partA+1}.`, lo: partA+1, hi, partA, partB, median: null });
+        lo = partA + 1;
+      }
+    }
+    return s;
+  }
+
+  function renderArr(id, data, partIdx, lo, hi) {
+    const c = document.getElementById(id);
+    c.innerHTML = '';
+    c.style.display = 'flex';
+    c.style.alignItems = 'center';
+    c.style.gap = '6px';
+    data.forEach((v, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'acell';
+      if (i === partIdx) cell.classList.add('partition');
+      cell.innerHTML = `${v}<span class="cidx">${i}</span>`;
+      c.appendChild(cell);
+    });
+  }
+
+  function renderStep(s) {
+    document.getElementById('statusMsg').textContent = s.msg;
+    renderArr('arrA', A, s.partA, s.lo, s.hi);
+    renderArr('arrB', B, s.partB, s.lo, s.hi);
+    document.getElementById('sLo').textContent = s.lo;
+    document.getElementById('sHi').textContent = s.hi;
+    document.getElementById('sPartA').textContent = s.partA >= 0 ? s.partA : '-';
+    document.getElementById('sPartB').textContent = s.partB >= 0 ? s.partB : '-';
+    document.getElementById('sMedian').textContent = s.median !== null ? s.median : '?';
+  }
+
+  function init() { steps = buildSteps(); stepIdx = 0; renderStep(steps[0]); }
+  function stepForward() {
+    if (stepIdx < steps.length - 1) { stepIdx++; renderStep(steps[stepIdx]); }
+    if (stepIdx === steps.length - 1 && isPlaying) stopPlay();
+  }
+  function togglePlay() { isPlaying ? stopPlay() : startPlay(); }
+  function startPlay() {
+    isPlaying = true; document.getElementById('btnPlay').textContent = '⏸ Pause';
+    const spd = 2300 - parseInt(document.getElementById('speedRange').value);
+    playTimer = setInterval(() => { if (stepIdx >= steps.length-1) { stopPlay(); return; } stepForward(); }, spd);
+  }
+  function stopPlay() { isPlaying = false; document.getElementById('btnPlay').textContent = '▶ Play'; clearInterval(playTimer); }
+  function resetAnim() { stopPlay(); stepIdx = 0; renderStep(steps[0]); }
+  function switchTab(name) {
+    document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['animation','explanation'][i] === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + name).classList.add('active');
+  }
+  init();
+</script>
+</body>
+</html>
